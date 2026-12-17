@@ -1,0 +1,11 @@
+<?php
+
+use Illuminate\Support\Facades\Schedule;
+
+// The nightly copy of database and documents to the S3 storage (see Backup).
+// On the server the scheduler runs from cron every minute (deploy/cron.d/mizarel).
+Schedule::command('mizarel:backup')
+    ->dailyAt('03:15')
+    ->timezone('Europe/Rome')
+    ->withoutOverlapping()
+    ->when(fn () => filled(config('filesystems.disks.backups.bucket')));

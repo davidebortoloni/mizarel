@@ -1,0 +1,6 @@
+# Laravel scheduler of Mizarel (the nightly backup), as the web user.
+* * * * * www-data php /var/www/mizarel/artisan schedule:run >> /dev/null 2>&1
+
+# Mirror of the documentation in the team's repositories, before the backup (deploy/repo-docs.sh).
+# As root, which can read the repositories. Does nothing while repository_docs lists none.
+30 2 * * * root bash /var/www/mizarel/deploy/repo-docs.sh >> /var/log/mizarel-repo-docs.log 2>&1

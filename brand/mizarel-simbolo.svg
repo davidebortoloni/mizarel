@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20.8 11 72 72">
+  <!-- Mizarel: six stars of different sizes that, from afar, look like one (the Mizar system). For dark backgrounds. -->
+  <defs>
+    <linearGradient id="mizarel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1eaff"/>
+      <stop offset=".55" stop-color="#b9a6ff"/>
+      <stop offset="1" stop-color="#7b67f5"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#mizarel)">
+    <circle cx="44" cy="54" r="22"/>
+    <circle cx="73" cy="38" r="10.5"/>
+    <circle cx="72" cy="66" r="7"/>
+    <circle cx="58" cy="23" r="5"/>
+    <circle cx="88" cy="53" r="3.6"/>
+    <circle cx="86" cy="21" r="2.4"/>
+  </g>
+</svg>
