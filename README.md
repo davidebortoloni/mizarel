@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://mizarel.com">mizarel.com</a> ·
+  <a href="https://demo.mizarel.com">Demo</a> ·
   <a href="#run-it-with-docker">Docker</a> ·
   <a href="deploy/README.md">Install on a server</a> ·
   <a href="docs/connecting-agents.md">Connect your agent</a> ·
