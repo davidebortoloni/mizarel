@@ -16,6 +16,28 @@ export const ROLES = {
     get reader() { return t('reader'); },
 };
 
+/** The columns of the board. */
+export const STATUSES = {
+    get backlog() { return t('Backlog'); },
+    get todo() { return t('To do'); },
+    get doing() { return t('In progress'); },
+    get review() { return t('In review'); },
+    get done() { return t('Done'); },
+};
+
+const TASK_ICONS = { create: 'plus', note: 'note', take: 'user', move: 'arrow', assign: 'user', update: 'edit', archive: 'archive', restore: 'restore' };
+
+/** The icon and the words of a line of the story of a task: «took the task, moved it from To do to In progress». */
+export function taskEvent(event) {
+    const words = { create: t('created the task'), note: t('left a note'), take: t('took the task'), archive: t('archived the task'), restore: t('restored the task') };
+    const parts = words[event.event] ? [words[event.event]] : [];
+    if (event.title) parts.push(t('changed the title, which was “:title”', { title: event.title[0] }));
+    if (event.descriptionBefore !== null) parts.push(t('changed the description'));
+    if (event.status) parts.push(t('moved it from “:from” to “:to”', { from: STATUSES[event.status[0]], to: STATUSES[event.status[1]] }));
+    if (event.assignee && event.event !== 'take') parts.push(event.assignee[1] ? t('assigned it to :name', { name: event.assignee[1] }) : t('left it assigned to nobody'));
+    return { icon: TASK_ICONS[event.event] ?? 'edit', text: parts.join(', ') };
+}
+
 /** The icon of each kind of change; the words are in eventPhrase(). */
 export const EVENTS = {
     create: { icon: 'plus' },

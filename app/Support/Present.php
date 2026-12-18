@@ -6,6 +6,9 @@ use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\MemoryEntry;
 use App\Models\MemoryEntryVersion;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TaskEvent;
 use App\Services\Activity;
 use App\Services\Documents\RepositoryDocs;
 use Illuminate\Support\Carbon;
@@ -148,6 +151,65 @@ class Present
                 ? route('documents.download', [$document->scope->key, $document->slug, 'version' => $version->version])
                 : null,
             'html' => $version->kind === 'text' ? Markdown::render($version->body) : null,
+        ];
+    }
+
+    public static function project(Project $project): array
+    {
+        return [
+            'key' => $project->key,
+            'name' => $project->name,
+            'description' => $project->description,
+            'scope' => $project->scope->key,
+            'scopeName' => $project->scope->name,
+            'archivedAt' => self::date($project->archived_at),
+        ];
+    }
+
+    /** A task as a card of the board. */
+    public static function task(Task $task): array
+    {
+        return [
+            'address' => $task->address(),
+            'title' => $task->title,
+            'status' => $task->status,
+            'assignee' => $task->assignee ? ['id' => $task->assignee->id, 'name' => $task->assignee->name] : null,
+            'notes' => (int) $task->notes_count,
+            'updatedAt' => self::date($task->updated_at),
+        ];
+    }
+
+    /** A task with its text, for its page. */
+    public static function taskFull(Task $task): array
+    {
+        return self::task($task) + [
+            'project' => self::project($task->project),
+            'description' => $task->description,
+            'html' => $task->description !== '' ? Markdown::render($task->description) : '',
+            'version' => $task->version,
+            'author' => self::author($task->author),
+            'createdAt' => self::date($task->created_at),
+            'doneAt' => self::date($task->done_at),
+            'archivedAt' => self::date($task->archived_at),
+        ];
+    }
+
+    /** A line of the story of a task: a note, or what changed. */
+    public static function taskEvent(TaskEvent $event): array
+    {
+        $changes = $event->changes ?? [];
+
+        return [
+            'id' => $event->id,
+            'event' => $event->event,
+            'at' => self::date($event->created_at),
+            'author' => self::author($event->author),
+            'html' => $event->body !== null ? Markdown::render($event->body) : null,
+            'status' => $changes['status'] ?? null,
+            'assignee' => $changes['assignee'] ?? null,
+            'title' => $changes['title'] ?? null,
+            // Only the text before: the one after is in the next change, or on the page.
+            'descriptionBefore' => isset($changes['description']) ? Markdown::render((string) $changes['description'][0]) : null,
         ];
     }
 

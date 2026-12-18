@@ -8,6 +8,7 @@ use App\Models\TaskEvent;
 use App\Models\User;
 use App\Services\Memory\MemoryStore;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -87,6 +88,16 @@ class TaskStore
     }
 
     /**
+     * Who a task can be assigned to: active, and able to write.
+     *
+     * @return SupportCollection<int, User>
+     */
+    public function people(): SupportCollection
+    {
+        return User::query()->where('is_active', true)->orderBy('name')->get()->filter->canWrite()->values()->toBase();
+    }
+
+    /**
      * The person a task can go to, from what people and agents write: the email,
      * the full name, or a part of the name that only one person has. Only who is
      * active and can write.
@@ -94,7 +105,7 @@ class TaskStore
     public function person(string $who): User
     {
         $who = mb_strtolower(trim($who));
-        $people = User::query()->where('is_active', true)->orderBy('name')->get()->filter->canWrite()->values();
+        $people = $this->people();
         $matches = $who === '' ? collect() : $people->filter(fn (User $user) => in_array($who, [mb_strtolower($user->email), mb_strtolower($user->name)], true));
 
         if ($matches->isEmpty() && $who !== '') {

@@ -51,7 +51,7 @@ class TaskSaveTool extends TaskTool
                     $task = $this->tasks->update($task->address(), ['before' => $this->before($validated['before'])], $author, $me)['task'];
                 }
 
-                return Response::text("Created: {$this->state($task)}");
+                return Response::text("Created: {$this->state($task)} ".$this->pageUrl('tasks.show', [$task->address()]));
             }
 
             if (! empty($validated['before'])) {

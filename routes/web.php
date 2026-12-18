@@ -8,7 +8,9 @@ use App\Http\Controllers\MapController;
 use App\Http\Controllers\PreviewController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ScopeController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -68,6 +70,20 @@ Route::middleware('auth')->group(function () {
         Route::post('/scopes', [ScopeController::class, 'store'])->name('scopes.store');
         Route::put('/scopes/{scope}', [ScopeController::class, 'update'])->name('scopes.update');
         Route::delete('/scopes/{scope}', [ScopeController::class, 'destroy'])->name('scopes.destroy');
+    });
+
+    // Projects and tasks
+    Route::get('/projects', [ProjectController::class, 'index'])->name('projects');
+    Route::get('/projects/{key}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/tasks/{address}', [TaskController::class, 'show'])->name('tasks.show');
+    Route::middleware('role:writer')->group(function () {
+        Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+        Route::put('/projects/{key}', [ProjectController::class, 'update'])->name('projects.update');
+        Route::post('/projects/{key}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+        Route::post('/projects/{key}/tasks', [TaskController::class, 'store'])->name('tasks.store');
+        Route::put('/tasks/{address}', [TaskController::class, 'update'])->name('tasks.update');
+        Route::post('/tasks/{address}/notes', [TaskController::class, 'note'])->name('tasks.note');
+        Route::post('/tasks/{address}/archive', [TaskController::class, 'archive'])->name('tasks.archive');
     });
 
     // Connecting an agent, and your own account

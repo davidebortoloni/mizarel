@@ -34,7 +34,7 @@ function follow(event) {
     const link = event.target.closest('a');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     const url = new URL(link.href, location.href);
-    if (url.origin === location.origin && /^\/(entries|documents)\//.test(url.pathname) && !url.pathname.endsWith('/file')) {
+    if (url.origin === location.origin && /^\/(entries|documents|tasks)\//.test(url.pathname) && !url.pathname.endsWith('/file')) {
         event.preventDefault();
         router.visit(url.pathname + url.search);
     }

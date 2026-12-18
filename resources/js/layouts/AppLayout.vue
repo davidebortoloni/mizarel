@@ -85,6 +85,7 @@ watch(() => page.url, () => {
 
             <nav class="nav">
                 <Link href="/" :class="{ on: is('Home') }"><Icon name="home" /> {{ t('Overview') }}</Link>
+                <Link href="/projects" :class="{ on: is('projects', 'tasks') }"><Icon name="board" /> {{ t('Projects') }}</Link>
                 <Link href="/entries" :class="{ on: is('memory') && !currentScope }"><Icon name="book" /> {{ t('Entries') }}</Link>
                 <Link href="/documents" :class="{ on: is('documents') && !currentScope }"><Icon name="file" /> {{ t('Documents') }}</Link>
                 <Link href="/activity" :class="{ on: is('Activity') }"><Icon name="activity" /> {{ t('Activity') }}</Link>
