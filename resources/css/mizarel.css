@@ -619,6 +619,19 @@ a.scope-card:hover { text-decoration: none; border-color: var(--accent-line); tr
 .notice { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); color: var(--ink); }
 .notice svg { color: var(--warn); }
 
+/* ---------- public demo ---------- */
+
+.demo-bar {
+    display: flex; gap: 10px 14px; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 9px 18px; font-size: 13.5px; color: var(--ink);
+    background: var(--warn-soft); border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.demo-bar select {
+    font: inherit; color: inherit; background: transparent; padding: 4px 6px;
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 8px;
+}
+.demo-bar option { color: #17132b; background: #fff; }
+
 /* ---------- login ---------- */
 
 .login-wrap {

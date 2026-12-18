@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
             'locales' => Locales::SUPPORTED,
             // An object also when empty (English), never a JSON list.
             'translations' => fn () => (object) Locales::translations($locale),
+            'demo' => config('mizarel.demo'),
             'sourceUrl' => config('mizarel.source_url'),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

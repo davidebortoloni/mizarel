@@ -10,6 +10,12 @@ Schedule::command('mizarel:backup')
     ->withoutOverlapping()
     ->when(fn () => filled(config('filesystems.disks.backups.bucket')));
 
+// The public demo starts again every night, with fresh dates.
+Schedule::command('mizarel:demo-reset')
+    ->dailyAt('04:30')
+    ->timezone(config('mizarel.timezone'))
+    ->when(fn () => config('mizarel.demo'));
+
 // Personal keys that expired more than 30 days ago are deleted (they already stopped working).
 Schedule::command('sanctum:prune-expired --hours=720')
     ->dailyAt('03:45')

@@ -549,5 +549,9 @@
     "«:key» cannot be removed: it is the scope of what applies to all projects": "«:key» no se puede quitar: es el ámbito de lo que vale para todos los proyectos",
     "«:key» has no sub-scopes and does not go under another scope": "«:key» no tiene subámbitos y no va dentro de otro ámbito",
     "«:who» can be more than one person (:people): write the email": "«:who» puede ser más de una persona (:people): escribe el correo",
-    "“What is in Mizarel?”": "«¿Qué hay en Mizarel?»"
+    "“What is in Mizarel?”": "«¿Qué hay en Mizarel?»",
+    "This is a demo: you can look at everything, but not change it.": "Esto es una demo: puedes verlo todo, pero no cambiar nada.",
+    "This is a demo with an invented team: you can look at everything, but not change it.": "Esto es una demo con un equipo inventado: puedes verlo todo, pero no cambiar nada.",
+    "Install Mizarel": "Instalar Mizarel",
+    "In your own Mizarel you create your key here. The demo has none: agents cannot connect to it.": "En tu propio Mizarel creas aquí tu clave. La demo no tiene: los agentes no pueden conectarse a ella."
 }

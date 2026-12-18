@@ -8,6 +8,7 @@ import { t } from '../lib/i18n.js';
 
 const props = defineProps({ url: String, token: String, existing: Object, tools: Object });
 const user = computed(() => usePage().props.auth.user);
+const demo = computed(() => usePage().props.demo);
 const client = ref('cursor');
 
 const key = computed(() => props.token ?? 'YOUR_KEY');
@@ -91,6 +92,7 @@ function revoke() {
                     <CopyButton :text="token" style="top: 10px" />
                 </div>
             </template>
+            <p v-else-if="demo">{{ t('In your own Mizarel you create your key here. The demo has none: agents cannot connect to it.') }}</p>
             <template v-else>
                 <div v-if="expired || expiresSoon" class="notice"><Icon name="alert" /><div>{{ expired
                     ? t('Your key expired on :date: your agent cannot connect. Create a new one.', { date: shortDate(existing.expiresAt) })

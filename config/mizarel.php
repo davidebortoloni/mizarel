@@ -9,6 +9,10 @@ return [
     // to its users over a network, modified, to let them get the code: point this to your fork.
     'source_url' => env('MIZAREL_SOURCE_URL', 'https://github.com/davidebortoloni/mizarel'),
 
+    // The public demo: everyone gets in without logging in, as a visitor who can only read, and every night the
+    // whole content is deleted and made again (mizarel:demo-reset). Never turn it on where your team works.
+    'demo' => (bool) env('MIZAREL_DEMO', false),
+
     // Other sites the pictures in entries and documents may come from, space separated
     // (for example https://wiki.example.com). Empty: only pictures kept in Mizarel are shown.
     'csp_img_src' => env('MIZAREL_CSP_IMG_SRC', ''),

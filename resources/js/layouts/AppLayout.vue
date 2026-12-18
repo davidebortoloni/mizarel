@@ -14,6 +14,10 @@ const flash = computed(() => page.props.flash?.status);
 const errors = computed(() => Object.values(page.props.errors ?? {}));
 const component = computed(() => page.component);
 const sourceUrl = computed(() => page.props.sourceUrl);
+// The public demo: a line at the top says what it is, with the language and the way to install Mizarel.
+const demo = computed(() => page.props.demo);
+const installUrl = computed(() => `https://mizarel.com/${page.props.locale === 'en' ? '' : `${page.props.locale}/`}#start`);
+const changeLocale = (event) => router.post('/locale', { locale: event.target.value }, { preserveScroll: true });
 const menuOpen = ref(false);
 const search = ref('');
 const searchInput = ref(null);
@@ -106,16 +110,16 @@ watch(() => page.url, () => {
                     <Link href="/scopes" :class="{ on: is('Scopes') }"><Icon name="layers" /> {{ t('Scopes') }}</Link>
                     <Link v-if="user?.isAdmin" href="/admin/users" :class="{ on: is('admin/Users') }"><Icon name="users" /> {{ t('People') }}</Link>
                 </nav>
-                <Link class="me" href="/account" :title="t('My account')">
+                <component :is="demo ? 'div' : Link" class="me" v-bind="demo ? {} : { href: '/account', title: t('My account') }">
                     <span class="avatar">{{ initials(user?.name) }}</span>
                     <span class="who">
                         <strong>{{ user?.name }}</strong>
                         <span>{{ ROLES[user?.role] ?? user?.role }}</span>
                     </span>
-                </Link>
+                </component>
                 <div class="me-tools">
                     <button type="button" class="btn sm ghost" :aria-label="t('Light or dark theme')" @click="toggleTheme"><Icon name="sun" size="sm" /> {{ t('Theme') }}</button>
-                    <button type="button" class="btn sm ghost" @click="logout"><Icon name="logout" size="sm" /> {{ t('Log out') }}</button>
+                    <button v-if="!demo" type="button" class="btn sm ghost" @click="logout"><Icon name="logout" size="sm" /> {{ t('Log out') }}</button>
                 </div>
                 <div v-if="sourceUrl" class="me-tools">
                     <a class="btn sm ghost" :href="sourceUrl" target="_blank" rel="noopener"><Icon name="external" size="sm" /> {{ t('Source code') }}</a>
@@ -124,6 +128,13 @@ watch(() => page.url, () => {
         </aside>
 
         <div class="main" @click="menuOpen = false">
+            <div v-if="demo" class="demo-bar">
+                <span>{{ t('This is a demo with an invented team: you can look at everything, but not change it.') }}</span>
+                <select :aria-label="t('Language')" :value="page.props.locale" @change="changeLocale">
+                    <option v-for="(name, code) in page.props.locales" :key="code" :value="code">{{ name }}</option>
+                </select>
+                <a class="btn sm primary" :href="installUrl">{{ t('Install Mizarel') }}</a>
+            </div>
             <div class="topbar">
                 <button type="button" class="icon-btn" :aria-label="t('Menu')" @click.stop="menuOpen = !menuOpen"><Icon name="menu" /></button>
                 <Link class="brand" href="/"><Logo /> Mizarel</Link>
