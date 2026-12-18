@@ -58,3 +58,13 @@ L'installazione su un server Linux con nginx e PHP-FPM, gli aggiornamenti e il b
 - `app/Mcp/`: il server e gli strumenti MCP.
 - `app/Http/Controllers/`: i controller, che passano i dati alle pagine con Inertia (`app/Support/Present.php` li prepara).
 - `resources/js/`: l'interfaccia in Vue 3, con `pages/` (una per pagina), `components/` e `layouts/AppLayout.vue` (la barra laterale). Lo stile è in `resources/css/mizarel.css`.
+
+## Licenza
+
+Copyright (C) 2026 Davide Bortoloni.
+
+Mizarel è software libero, distribuito con la licenza [GNU Affero General Public License, versione 3](LICENSE) (AGPL-3.0). Puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se lo modifichi e lo offri ad altri come servizio online, devi mettere a disposizione di quegli utenti il codice delle tue modifiche, con la stessa licenza.
+
+Per usare Mizarel con condizioni diverse da quelle della AGPL è disponibile una licenza commerciale: scrivi all'autore.
+
+Il nome «Mizarel» e il logo non sono coperti dalla licenza del codice: non si possono usare per prodotti o servizi derivati senza il permesso dell'autore.

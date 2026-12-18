@@ -4,7 +4,7 @@
     "type": "project",
     "description": "A shared memory for a development team and its AI agents, over MCP.",
     "keywords": ["mcp", "memory", "ai-agents", "laravel"],
-    "license": "proprietary",
+    "license": "AGPL-3.0-only",
     "require": {
         "php": "^8.3",
         "inertiajs/inertia-laravel": "^3.8",
