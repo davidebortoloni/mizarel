@@ -4,8 +4,12 @@ namespace App\Services\Memory;
 
 use App\Models\Document;
 use App\Models\MemoryEntry;
+use App\Models\Project;
 use App\Models\Scope;
+use App\Models\Task;
 use App\Models\User;
+use App\Services\Tasks\ProjectStore;
+use App\Services\Tasks\TaskStore;
 use App\Support\Locales;
 use Illuminate\Support\Collection;
 
@@ -33,6 +37,13 @@ class MemoryContext
 {
     /** About 2.500–3.000 tokens at most. */
     public const DEFAULT_BUDGET = 10_000;
+
+    /** The projects and the open tasks listed at the start; the others are one `task_list` away. */
+    private const MAX_PROJECTS = 12;
+
+    private const MAX_TASKS = 8;
+
+    public function __construct(private readonly TaskStore $tasks, private readonly ProjectStore $projects) {}
 
     public function build(int $budget = self::DEFAULT_BUDGET, ?string $scopeKey = null, ?User $user = null): string
     {
@@ -69,7 +80,8 @@ class MemoryContext
         $address = fn ($item, string $field = 'name') => ($keyOf[$item->scope_id] ?? '?').'/'.$item->{$field};
 
         $header = $this->header($scopes, $focus, $user);
-        $used = mb_strlen($header) + 200;
+        $work = $this->work($user);
+        $used = mb_strlen($header) + mb_strlen((string) $work) + 200;
 
         // The `always` entries of this scope and of `general` in full (all of them without a scope), while they fit.
         $always = $entries->where('always', true)->filter(fn (MemoryEntry $entry) => $focus === null || $near($entry));
@@ -130,7 +142,7 @@ class MemoryContext
             );
         }
 
-        $parts = [$header];
+        $parts = array_filter([$header, $work]);
 
         if ($full !== []) {
             $parts[] = "## Always know\n".implode("\n\n", $full);
@@ -230,6 +242,40 @@ class MemoryContext
         return "## Other scopes\n{$why}: ".implode(', ', $rows).'. Not listed, to save room: find them with `memory_search` and `doc_search` (also without a scope), or with `memory_context` and the scope.';
     }
 
+    /**
+     * The projects (key and name) and the tasks this person has open: a few lines,
+     * because they stay in the conversation. Nothing at all while there are no projects.
+     */
+    private function work(?User $user): ?string
+    {
+        $projects = $this->projects->list();
+
+        if ($projects->isEmpty()) {
+            return null;
+        }
+
+        $shown = $projects->take(self::MAX_PROJECTS)->map(fn (Project $project) => "{$project->key} «{$project->name}»")->implode(', ');
+        $more = $projects->count() - self::MAX_PROJECTS;
+        $lines = [
+            '## Projects and tasks',
+            "Projects: {$shown}".($more > 0 ? " and {$more} more" : '').'. Tasks are `KEY-number` (`task_list`, `task_read`)'.($user === null || $user->canWrite() ? ': when your person asks you to work on one, or on the next one, start with `task_take`.' : '.'),
+        ];
+
+        $mine = $user === null ? collect() : $this->tasks->list(['assignee' => $user, 'status' => ['doing', 'review', 'todo']])
+            ->sortBy(fn (Task $task) => array_search($task->status, ['doing', 'review', 'todo'], true))->values();
+
+        if ($mine->isNotEmpty()) {
+            $lines[] = "Open tasks of {$user->name}:";
+            array_push($lines, ...$mine->take(self::MAX_TASKS)->map(fn (Task $task) => "- {$task->address()} ({$task->status}): {$task->title}"));
+
+            if ($mine->count() > self::MAX_TASKS) {
+                $lines[] = '- …and '.($mine->count() - self::MAX_TASKS).' more: `task_list` with assignee «me»';
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
     private function header(Collection $scopes, ?Scope $focus, ?User $user): string
     {
         $memory = Locales::ENGLISH_NAMES[Locales::memory()];
@@ -246,7 +292,7 @@ class MemoryContext
         $lines = [...$lines,
             '',
             '## Languages',
-            "- **The memory is written in {$memory}.** Write every entry and document in {$memory}, whatever language you talk to your person in. Colleagues may have written some entries by hand in other languages: read them anyway.",
+            "- **The memory is written in {$memory}.** Write every entry, document, project, task and note in {$memory}, whatever language you talk to your person in. Colleagues may have written some entries by hand in other languages: read them anyway.",
         ];
 
         if ($user?->locale !== null && Locales::supports($user->locale)) {

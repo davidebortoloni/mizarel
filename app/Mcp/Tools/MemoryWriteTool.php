@@ -52,7 +52,7 @@ class MemoryWriteTool extends MizarelTool
             'address' => $schema->string()->description('Scope/name of the entry: the name in lowercase letters, digits and hyphens, saying what it is about (e.g. «media/empty-video-diagnosis»). Scope «general» if it applies to all projects.')->required(),
             'type' => $schema->string()->enum(MemoryEntry::TYPES)->description('rule: how we work, corrections with the reason why; project: decisions and state; reference: where to find things outside; technical: technical instructions; user: who the people are.')->required(),
             'description' => $schema->string()->description('One line saying what the entry is about: it goes into the index.')->required(),
-            'body' => $schema->string()->description('The whole text of the entry, in Markdown.')->required(),
+            'body' => $schema->string()->description("The whole text of the entry, in Markdown. {$this->language()}")->required(),
             'version' => $schema->integer()->description('Only to replace an existing entry: the version read with memory_read.'),
             'always' => $schema->boolean()->description('true only for the few rules every conversation must have in front of it from the start.'),
             'move_to' => $schema->string()->description('Only to move or rename an existing entry: the new scope/name address.'),

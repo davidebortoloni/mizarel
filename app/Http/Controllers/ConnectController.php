@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mcp\Servers\MizarelServer;
 use App\Models\User;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,7 @@ class ConnectController extends Controller
 
         return Inertia::render('Connect', [
             'url' => url('/mcp'),
+            'tools' => MizarelServer::toolCounts(),
             'token' => $request->session()->get('new_token'),
             'existing' => $existing ? [
                 'createdAt' => Present::date($existing->created_at),

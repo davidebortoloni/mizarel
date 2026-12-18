@@ -6,7 +6,7 @@ import CopyButton from '../components/CopyButton.vue';
 import { fullDate, shortDate } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 
-const props = defineProps({ url: String, token: String, existing: Object });
+const props = defineProps({ url: String, token: String, existing: Object, tools: Object });
 const user = computed(() => usePage().props.auth.user);
 const client = ref('cursor');
 
@@ -127,7 +127,7 @@ function revoke() {
                 <div class="snippet-box"><pre>{{ cursorJson }}</pre><CopyButton :text="cursorJson" /></div>
                 <p>{{ t('If there are other servers already, add only this block inside') }} <code>mcpServers</code>, {{ t('separated from the others by a comma:') }}</p>
                 <div class="snippet-box"><pre>{{ cursorBlock }}</pre><CopyButton :text="cursorBlock" /></div>
-                <p>{{ t('Once the file is saved, in') }} <strong>MCPs</strong> {{ t('mizarel should have a green dot and “11 tools enabled” (5 if you can only read). Then') }} <strong>Rules</strong> → <strong>User</strong> → <strong>+ New</strong>: {{ t('paste this rule and press Enter, so the agent reads Mizarel by itself.') }}</p>
+                <p>{{ t('Once the file is saved, in') }} <strong>MCPs</strong> {{ t('mizarel should have a green dot and “:all tools enabled” (:read if you can only read). Then', tools) }} <strong>Rules</strong> → <strong>User</strong> → <strong>+ New</strong>: {{ t('paste this rule and press Enter, so the agent reads Mizarel by itself.') }}</p>
                 <div class="snippet-box"><pre>{{ cursorRule }}</pre><CopyButton :text="cursorRule" /></div>
                 <p class="hint">{{ t('In versions of Cursor without “Customize” the same items are in Cursor Settings → MCP and Cursor Settings → Rules. The Claude Code extension inside Cursor does not read this file: connect it as Claude Code.') }}</p>
             </div>

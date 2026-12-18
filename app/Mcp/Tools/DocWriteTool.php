@@ -40,7 +40,7 @@ class DocWriteTool extends MizarelTool
             'address' => $schema->string()->description('Scope/name of the document, the name in lowercase letters, digits and hyphens (e.g. «backend/content-lock-analysis»).')->required(),
             'title' => $schema->string()->description('The title, human-readable.')->required(),
             'description' => $schema->string()->description('One line saying what it is about.')->required(),
-            'body' => $schema->string()->description('The whole text, in Markdown.')->required(),
+            'body' => $schema->string()->description("The whole text, in Markdown. {$this->language()}")->required(),
             'note' => $schema->string()->description('What changes in this version, in one line.'),
             'version' => $schema->integer()->description('Only for an existing document: the version read with doc_read.'),
         ];

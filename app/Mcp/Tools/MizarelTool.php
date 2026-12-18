@@ -7,6 +7,7 @@ use App\Models\MemoryEntry;
 use App\Models\User;
 use App\Services\Documents\RepositoryDocs;
 use App\Services\Memory\MemoryStore;
+use App\Support\Locales;
 use Closure;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
@@ -28,6 +29,11 @@ abstract class MizarelTool extends Tool
     protected const WRITES = false;
 
     public function __construct(protected readonly MemoryStore $store) {}
+
+    public static function writes(): bool
+    {
+        return static::WRITES;
+    }
 
     public function shouldRegister(): bool
     {
@@ -60,6 +66,16 @@ abstract class MizarelTool extends Tool
     protected function author(?User $user): string
     {
         return $this->store->author(self::AUTHOR_LABEL, $user);
+    }
+
+    /**
+     * «Written in English»: the language of the memory, said in the fields the agent
+     * fills in. The rule at the start of the conversation is too far away: agents
+     * wrote the notes in the language they were talking in.
+     */
+    protected function language(): string
+    {
+        return 'Written in '.Locales::ENGLISH_NAMES[Locales::memory()].', the language of the team\'s memory, whatever language you are talking in.';
     }
 
     /** An entry as the agent reads it: a header line with what is needed to change it, then the body. */

@@ -32,7 +32,7 @@ class MemoryAppendTool extends MizarelTool
     {
         return [
             'address' => $schema->string()->description('The address of the entry, scope/name.')->required(),
-            'body' => $schema->string()->description('The paragraph to add, in Markdown, with the date.')->required(),
+            'body' => $schema->string()->description("The paragraph to add, in Markdown, with the date. {$this->language()}")->required(),
         ];
     }
 }

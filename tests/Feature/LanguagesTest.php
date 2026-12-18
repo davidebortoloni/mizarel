@@ -105,7 +105,7 @@ class LanguagesTest extends TestCase
 
         MizarelServer::actingAs($writer)->tool(MemoryContextTool::class)
             ->assertOk()
-            ->assertSee(['The memory is written in German.', 'Write every entry and document in German', 'use the language your person talks to you in'])
+            ->assertSee(['The memory is written in German.', 'Write every entry, document, project, task and note in German', 'use the language your person talks to you in'])
             ->assertDontSee('Your person reads');
 
         $italian = User::factory()->create(['role' => 'writer', 'locale' => 'it']);

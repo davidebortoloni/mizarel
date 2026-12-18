@@ -12,7 +12,13 @@ use App\Mcp\Tools\MemoryContextTool;
 use App\Mcp\Tools\MemoryReadTool;
 use App\Mcp\Tools\MemorySearchTool;
 use App\Mcp\Tools\MemoryWriteTool;
+use App\Mcp\Tools\ProjectSaveTool;
 use App\Mcp\Tools\ScopeSaveTool;
+use App\Mcp\Tools\TaskListTool;
+use App\Mcp\Tools\TaskNoteTool;
+use App\Mcp\Tools\TaskReadTool;
+use App\Mcp\Tools\TaskSaveTool;
+use App\Mcp\Tools\TaskTakeTool;
 use App\Services\Memory\MemoryContext;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -39,7 +45,7 @@ class MizarelServer extends Server
     /** All the tools in one page: not every client asks for the second one. */
     public int $defaultPaginationLength = 50;
 
-    protected array $tools = [
+    private const TOOLS = [
         MemoryContextTool::class,
         MemorySearchTool::class,
         MemoryReadTool::class,
@@ -51,7 +57,25 @@ class MizarelServer extends Server
         DocWriteTool::class,
         DocArchiveTool::class,
         ScopeSaveTool::class,
+        TaskListTool::class,
+        TaskReadTool::class,
+        TaskTakeTool::class,
+        TaskSaveTool::class,
+        TaskNoteTool::class,
+        ProjectSaveTool::class,
     ];
+
+    protected array $tools = self::TOOLS;
+
+    /**
+     * How many tools a client shows once connected: all of them, or the ones of who can only read.
+     *
+     * @return array{all: int, read: int}
+     */
+    public static function toolCounts(): array
+    {
+        return ['all' => count(self::TOOLS), 'read' => count(array_filter(self::TOOLS, fn (string $tool) => ! $tool::writes()))];
+    }
 
     protected function boot(): void
     {

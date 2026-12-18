@@ -399,7 +399,7 @@
     "leave the search": "esce dalla ricerca",
     "link": "collegamento",
     "links": "collegamenti",
-    "mizarel should have a green dot and “11 tools enabled” (5 if you can only read). Then": "mizarel deve avere il pallino verde e «11 tools enabled» (5 per chi ha solo la lettura). Poi",
+    "mizarel should have a green dot and “:all tools enabled” (:read if you can only read). Then": "mizarel deve avere il pallino verde e «:all tools enabled» (:read per chi ha solo la lettura). Poi",
     "name": "nome",
     "new": "nuova",
     "new document": "nuovo",

@@ -399,7 +399,7 @@
     "leave the search": "Suche verlassen",
     "link": "Verknüpfung",
     "links": "Verknüpfungen",
-    "mizarel should have a green dot and “11 tools enabled” (5 if you can only read). Then": "mizarel einen grünen Punkt und „11 tools enabled“ zeigen (5, wenn du nur lesen darfst). Dann",
+    "mizarel should have a green dot and “:all tools enabled” (:read if you can only read). Then": "mizarel einen grünen Punkt und „:all tools enabled“ zeigen (:read, wenn du nur lesen darfst). Dann",
     "name": "Name",
     "new": "neu",
     "new document": "neues Dokument",

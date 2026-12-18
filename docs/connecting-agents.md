@@ -48,8 +48,26 @@ Any client that speaks MCP over HTTP works: the address is `/mcp` and the key go
 | `doc_read` | Reads a document, in parts if it is long |
 | `doc_write` | Creates a Markdown document or writes a new version |
 | `doc_archive` | Archives (or restores) a document |
+| `task_list` | The projects and their tasks, as on the board; by person, status or text |
+| `task_read` | Reads a task: description, notes, version, the entries it mentions, optionally its history |
+| `task_take` | Takes a task, or the next one: assigns it to you, moves it to `doing`, gives the agent what it needs to start |
+| `task_save` | Creates a task, or changes, moves, assigns, reorders or archives one |
+| `task_note` | Adds a note to a task, for whoever continues |
+| `project_save` | Creates, changes or archives a project |
 
 A reader's agent only sees the tools that read.
+
+## Working on tasks
+
+A project has a short key (`WEB`) and points to the scope whose memory it uses; its tasks are `WEB-1`, `WEB-2`… in five columns: `backlog`, `todo`, `doing`, `review`, `done`. The order in a column is the priority. Talk to your agent as you would to a colleague:
+
+- «Create the project APP for the mobile app and put these three things in todo.»
+- «Take the next task.» It gets the first one in `todo` assigned to you, or the first free one. Two agents asking at the same moment never get the same task.
+- «Stop here and leave it to Anna.» It writes a note with what is done and what is left, and assigns the task.
+
+A task that someone else has is not taken away: it has to be assigned again first. The agent sees your open tasks at the start of every conversation.
+
+If your agent already has a skill or another tool for «tasks» (Jira, Linear, a personal list), say «in Mizarel» the first times, or add a rule that says which one to use.
 
 ## Languages
 
