@@ -43,6 +43,10 @@
   "start_title": "Loslegen",
   "start_text": "Mit Docker sind es drei Befehle. Dann öffne http://localhost:8080 und melde dich mit dem temporären Passwort an, das der letzte Befehl ausgibt.",
   "start_manual": "Lieber PHP und nginx? Die Anleitung im Repository erklärt eine klassische Installation.",
+  "hosted_title": "Hättest du es lieber fertig eingerichtet?",
+  "hosted_text": "Wir denken über eine kostenpflichtige Version nach, die wir für euch betreiben: ohne eigenen Server, mit Updates und Backups. Es gibt sie noch nicht. Wenn dein Team sie nutzen würde, schreib uns und sag uns, wie viele ihr seid: Das hilft uns bei der Entscheidung.",
+  "hosted_cta": "Schreib an ciao@mizarel.com",
+  "hosted_subject": "Mizarel, fertig eingerichtet",
   "footer_license": "Code unter der Lizenz AGPL-3.0. Name und Logo fallen nicht darunter.",
   "switch_label": "Sprache"
 }

@@ -50,6 +50,10 @@ p { color: var(--ink-2); margin: 0 0 14px; }
 .cards article, .split article { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
 .cards p { font-size: 16px; margin: 0; }
 
+.hosted { display: flex; align-items: center; gap: 32px; margin-top: 44px; padding: 26px 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.hosted h3 { margin: 0 0 6px; }
+.hosted p { margin: 0; font-size: 16px; }
+.hosted .btn { flex: none; white-space: nowrap; }
 .features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; }
 .features li { color: var(--ink-2); font-size: 16px; padding-left: 18px; position: relative; }
 .features li::before { content: ""; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
@@ -71,6 +75,7 @@ footer a { margin-left: auto; }
     .lang { margin-left: auto; }
     .story, .split { grid-template-columns: 1fr; }
     .cards, .features { grid-template-columns: 1fr; }
+    .hosted { flex-direction: column; align-items: flex-start; gap: 20px; }
     .shot { aspect-ratio: 5 / 4; object-position: 27% 0; margin-top: 40px; }
     section { padding: 52px 0; }
 }

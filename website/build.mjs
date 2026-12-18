@@ -21,6 +21,8 @@ for (const lang of LANGS) {
 const escapeAttr = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 // Texts may hold a <strong>; attributes (title, description) never do.
 const ATTRIBUTES = new Set(['meta_title', 'meta_description', 'shot_alt']);
+// Inside a mailto: link.
+const IN_URL = new Set(['hosted_subject']);
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
@@ -39,6 +41,7 @@ for (const lang of LANGS) {
         if (key === 'language_options') return options;
         const value = texts[lang][key];
         if (value === undefined) throw new Error(`no text «${key}» in ${lang}`);
+        if (IN_URL.has(key)) return encodeURIComponent(value);
         return ATTRIBUTES.has(key) ? escapeAttr(value) : value;
     });
     const out = path.join(dist, lang === 'en' ? '' : lang, 'index.html');
