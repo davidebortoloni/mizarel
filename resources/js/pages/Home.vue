@@ -5,7 +5,8 @@ import Icon from '../components/Icon.vue';
 import Logo from '../components/Logo.vue';
 import Ago from '../components/Ago.vue';
 import Author from '../components/Author.vue';
-import { EVENTS, eventPhrase, number } from '../lib/format.js';
+import { EVENTS, eventPhrase, number, plural } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { childrenOf, topScopes } from '../lib/scopes.js';
 
 const props = defineProps({ stats: Object, always: Array, recent: Array });
@@ -18,50 +19,55 @@ const subNames = (key) => childrenOf(scopes.value, key).map((s) => s.name).join(
 const totals = computed(() => tops.value.reduce((t, s) => ({ entries: t.entries + s.entries, documents: t.documents + s.documents }), { entries: 0, documents: 0 }));
 
 const hour = new Date().getHours();
-const greeting = hour < 13 ? 'Buongiorno' : hour < 18 ? 'Buon pomeriggio' : 'Buonasera';
 const firstName = computed(() => (user.value?.name ?? '').split(' ')[0]);
+const greeting = computed(() => {
+    const name = firstName.value;
+    if (hour < 13) return t('Good morning, :name', { name });
+    if (hour < 18) return t('Good afternoon, :name', { name });
+    return t('Good evening, :name', { name });
+});
 
 const q = ref('');
-const search = () => q.value.trim() && router.get('/cerca', { q: q.value.trim() });
+const search = () => q.value.trim() && router.get('/search', { q: q.value.trim() });
 </script>
 
 <template>
-    <Head title="Panoramica" />
+    <Head :title="t('Overview')" />
 
     <section class="hero">
         <Logo class="logo-big" />
-        <h1>{{ greeting }}, {{ firstName }}</h1>
-        <p>La memoria comune del team di sviluppo: quello che sappiamo su progetti, server e modo di lavorare, scritto da noi e dai nostri agenti.</p>
+        <h1>{{ greeting }}</h1>
+        <p>{{ t('The shared memory of the development team: what we know about projects, servers and the way we work, written by us and by our agents.') }}</p>
         <form class="big-search" role="search" @submit.prevent="search">
             <Icon name="search" />
-            <input v-model="q" type="search" placeholder="Cerca una voce, un documento, un ticket, un indirizzo come comune/stile-codice…" autofocus>
+            <input v-model="q" type="search" :placeholder="t('Search for an entry, a document, a ticket, an address like general/code-style…')" autofocus>
         </form>
     </section>
 
     <div class="stats">
-        <Link class="card stat" href="/voci">
+        <Link class="card stat" href="/entries">
             <Icon name="book" size="lg" class="ico" />
-            <div class="n">{{ number(totals.entries) }}</div><div class="l">voci</div>
+            <div class="n">{{ number(totals.entries) }}</div><div class="l">{{ t('entries') }}</div>
         </Link>
-        <Link class="card stat" href="/documenti">
+        <Link class="card stat" href="/documents">
             <Icon name="file" size="lg" class="ico" />
-            <div class="n">{{ number(totals.documents) }}</div><div class="l">documenti</div>
+            <div class="n">{{ number(totals.documents) }}</div><div class="l">{{ t('documents') }}</div>
         </Link>
-        <Link class="card stat" href="/attivita">
+        <Link class="card stat" href="/activity">
             <Icon name="activity" size="lg" class="ico" />
             <div class="n">{{ number(stats.changes) }}</div>
-            <div class="l">modifiche negli ultimi 7 giorni<template v-if="stats.by_agents">, {{ stats.by_agents }} dagli agenti</template></div>
+            <div class="l">{{ stats.by_agents ? t('changes in the last 7 days, :count by agents', { count: number(stats.by_agents) }) : t('changes in the last 7 days') }}</div>
         </Link>
-        <Link class="card stat" href="/collega">
+        <Link class="card stat" href="/connect">
             <Icon name="bot" size="lg" class="ico" />
             <div class="n">{{ number(stats.agents) }}</div>
-            <div class="l">{{ stats.agents === 1 ? 'agente collegato' : 'agenti collegati' }} questa settimana</div>
+            <div class="l">{{ stats.agents === 1 ? t('agent connected this week') : t('agents connected this week') }}</div>
         </Link>
     </div>
 
     <div class="with-rail" style="margin-top: 30px">
         <div>
-            <h2 class="section" style="margin-top: 0"><Icon name="activity" size="sm" /> Ultime modifiche <Link class="more" href="/attivita">Tutta l'attività →</Link></h2>
+            <h2 class="section" style="margin-top: 0"><Icon name="activity" size="sm" /> {{ t('Latest changes') }} <Link class="more" href="/activity">{{ t('All activity →') }}</Link></h2>
             <div class="card">
                 <ul v-if="recent.length" class="feed">
                     <li v-for="(event, i) in recent" :key="i">
@@ -76,42 +82,42 @@ const search = () => q.value.trim() && router.get('/cerca', { q: q.value.trim() 
                         <Ago :at="event.at" />
                     </li>
                 </ul>
-                <div v-else class="empty"><Icon name="sparkle" /><div>Ancora niente. Il primo agente collegato comincerà a scrivere qui.</div></div>
+                <div v-else class="empty"><Icon name="sparkle" /><div>{{ t('Nothing yet. The first agent you connect will start writing here.') }}</div></div>
             </div>
 
-            <h2 class="section"><Icon name="layers" size="sm" /> Ambiti</h2>
+            <h2 class="section"><Icon name="layers" size="sm" /> {{ t('Scopes') }}</h2>
             <div class="scopes">
-                <Link v-for="scope in tops" :key="scope.key" class="card scope-card" :href="`/voci?scope=${scope.key}`">
+                <Link v-for="scope in tops" :key="scope.key" class="card scope-card" :href="`/entries?scope=${scope.key}`">
                     <div class="k">{{ scope.key }}</div>
                     <div class="n">{{ scope.name }}</div>
                     <div class="d">{{ scope.description }}</div>
-                    <div v-if="subNames(scope.key)" class="d subs">Sottoambiti: {{ subNames(scope.key) }}</div>
-                    <div class="c"><span>{{ scope.entries }} voci</span><span>{{ scope.documents }} documenti</span></div>
+                    <div v-if="subNames(scope.key)" class="d subs">{{ t('Sub-scopes: :names', { names: subNames(scope.key) }) }}</div>
+                    <div class="c"><span>{{ plural(scope.entries, t('entry'), t('entries')) }}</span><span>{{ plural(scope.documents, t('document'), t('documents')) }}</span></div>
                 </Link>
             </div>
         </div>
 
         <aside class="rail">
             <div class="card">
-                <div class="card-title"><Icon name="star" size="sm" /> Da sapere sempre</div>
-                <p class="hint" style="margin: -4px 0 10px">Ogni agente le legge per intero all'inizio di ogni conversazione.</p>
+                <div class="card-title"><Icon name="star" size="sm" /> {{ t('Always good to know') }}</div>
+                <p class="hint" style="margin: -4px 0 10px">{{ t('Every agent reads these in full at the start of every conversation.') }}</p>
                 <ul class="links-list">
                     <li v-for="entry in always" :key="entry.id">
-                        <Link :href="`/voci/${entry.scope}/${entry.name}`" :title="entry.description"><Icon name="arrow" size="sm" /> {{ entry.address }}</Link>
+                        <Link :href="`/entries/${entry.scope}/${entry.name}`" :title="entry.description"><Icon name="arrow" size="sm" /> {{ entry.address }}</Link>
                     </li>
-                    <li v-if="!always.length" class="hint">Nessuna.</li>
+                    <li v-if="!always.length" class="hint">{{ t('None.') }}</li>
                 </ul>
             </div>
             <div class="card">
-                <div class="card-title"><Icon name="plug" size="sm" /> Il tuo agente</div>
-                <p class="hint" style="margin: 0 0 12px">Cursor e Claude Code leggono e scrivono Mizarel da soli, con la tua chiave.</p>
-                <Link class="btn sm" href="/collega"><Icon name="key" size="sm" /> Collega il tuo agente</Link>
+                <div class="card-title"><Icon name="plug" size="sm" /> {{ t('Your agent') }}</div>
+                <p class="hint" style="margin: 0 0 12px">{{ t('Cursor and Claude Code read and write Mizarel on their own, with your key.') }}</p>
+                <Link class="btn sm" href="/connect"><Icon name="key" size="sm" /> {{ t('Connect your agent') }}</Link>
             </div>
             <div v-if="user?.canWrite" class="card">
-                <div class="card-title"><Icon name="plus" size="sm" /> Scrivi</div>
+                <div class="card-title"><Icon name="plus" size="sm" /> {{ t('Write') }}</div>
                 <div class="actions">
-                    <Link class="btn sm" href="/voci/nuova"><Icon name="book" size="sm" /> Nuova voce</Link>
-                    <Link class="btn sm" href="/documenti/nuovo"><Icon name="file" size="sm" /> Documento</Link>
+                    <Link class="btn sm" href="/entries/new"><Icon name="book" size="sm" /> {{ t('New entry') }}</Link>
+                    <Link class="btn sm" href="/documents/new"><Icon name="file" size="sm" /> {{ t('Document') }}</Link>
                 </div>
             </div>
         </aside>

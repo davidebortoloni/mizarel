@@ -9,7 +9,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('memory_append')]
-#[Description('Aggiunge un paragrafo in fondo a una voce di Mizarel che esiste, senza riscriverla e senza bisogno della versione. Comodo per aggiornare lo stato di un lavoro («16/12/2026: ...»).')]
+#[Description('Adds a paragraph at the end of an existing Mizarel entry, without rewriting it and without needing the version. Handy for updating the state of a piece of work («2026-12-16: ...»).')]
 class MemoryAppendTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -24,15 +24,15 @@ class MemoryAppendTool extends MizarelTool
         return $this->safely(function () use ($request, $validated) {
             $entry = $this->store->append($validated['address'], $validated['body'], $this->author($request->user()), $request->user());
 
-            return Response::text("Aggiunto a {$entry->address()}, ora alla versione {$entry->version}.");
+            return Response::text("Appended to {$entry->address()}, now at version {$entry->version}.");
         });
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('L\'indirizzo della voce, ambito/nome.')->required(),
-            'body' => $schema->string()->description('Il paragrafo da aggiungere, in Markdown, con la data.')->required(),
+            'address' => $schema->string()->description('The address of the entry, scope/name.')->required(),
+            'body' => $schema->string()->description('The paragraph to add, in Markdown, with the date.')->required(),
         ];
     }
 }

@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('scope_save')]
-#[Description('Crea un ambito di Mizarel, o ne cambia nome, descrizione, ordine e ambito padre; con remove=true toglie un ambito vuoto. I sottoambiti hanno un livello solo: il padre (per esempio «platform») tiene quello che vale per tutti i suoi sottoambiti (backend, importer…), e cercando nel padre si trovano anche le loro voci. La chiave non si cambia (è negli indirizzi): per rinominare un ambito se ne crea uno nuovo, ci si spostano le voci con memory_write e move_to, poi si toglie quello vuoto.')]
+#[Description('Creates a Mizarel scope, or changes its name, description, order and parent scope; with remove=true it removes an empty scope. Sub-scopes have one level only: the parent (for example «platform») holds what applies to all its sub-scopes (backend, importer…), and searching the parent also finds their entries. The key cannot be changed (it is in the addresses): to rename a scope, create a new one, move the entries there with memory_write and move_to, then remove the empty one.')]
 class ScopeSaveTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -30,28 +30,28 @@ class ScopeSaveTool extends MizarelTool
             if (! empty($validated['remove'])) {
                 $scope = $scopes->remove($validated['key']);
 
-                return Response::text("Ambito {$scope->key} tolto.");
+                return Response::text("Scope {$scope->key} removed.");
             }
 
             // `parent` given empty takes the scope back to the top; left out, it stays where it is.
             $result = $scopes->save(array_filter($validated, fn ($value, $field) => $value !== null || $field === 'parent' && array_key_exists('parent', $validated), ARRAY_FILTER_USE_BOTH));
             $scope = $result['scope']->load('parent');
-            $what = $result['created'] ? 'Creato' : ($result['changed'] ? 'Aggiornato' : 'Nessuna modifica');
-            $under = $scope->parent ? " sotto {$scope->parent->key}" : '';
+            $what = $result['created'] ? 'Created' : ($result['changed'] ? 'Updated' : 'No changes');
+            $under = $scope->parent ? " under {$scope->parent->key}" : '';
 
-            return Response::text("{$what}: ambito {$scope->key}{$under} («{$scope->name}»): {$scope->description}");
+            return Response::text("{$what}: scope {$scope->key}{$under} («{$scope->name}»): {$scope->description}");
         });
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'key' => $schema->string()->description('La chiave dell\'ambito: minuscole, cifre e trattini, per esempio «shop».')->required(),
-            'name' => $schema->string()->description('Il nome leggibile. Obbligatorio per un ambito nuovo.'),
-            'description' => $schema->string()->description('Una riga che dice cosa ci va. Obbligatoria per un ambito nuovo.'),
-            'position' => $schema->integer()->description('L\'ordine negli elenchi (più basso, più in alto).'),
-            'parent' => $schema->string()->description('La chiave dell\'ambito padre, per farne un sottoambito (un livello solo). Vuoto: torna ambito principale. Non indicato: resta dov\'è.'),
-            'remove' => $schema->boolean()->description('true per togliere l\'ambito: solo se è vuoto e senza sottoambiti.'),
+            'key' => $schema->string()->description('The key of the scope: lowercase letters, digits and hyphens, for example «shop».')->required(),
+            'name' => $schema->string()->description('The human-readable name. Required for a new scope.'),
+            'description' => $schema->string()->description('One line saying what goes in it. Required for a new scope.'),
+            'position' => $schema->integer()->description('The order in the lists (lower comes first).'),
+            'parent' => $schema->string()->description('The key of the parent scope, to make it a sub-scope (one level only). Empty: it goes back to being a top-level scope. Left out: it stays where it is.'),
+            'remove' => $schema->boolean()->description('true to remove the scope: only if it is empty and has no sub-scopes.'),
         ];
     }
 }

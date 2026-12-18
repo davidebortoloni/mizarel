@@ -29,7 +29,7 @@ class DocumentViewsTest extends TestCase
 
     private function upload(UploadedFile $file, string $title): Document
     {
-        $this->actingAs($this->writer)->post('/documenti', [
+        $this->actingAs($this->writer)->post('/documents', [
             'scope' => 'backend', 'mode' => 'file', 'title' => $title, 'description' => 'Un file di prova', 'file' => $file,
         ])->assertRedirect();
 
@@ -100,7 +100,7 @@ class DocumentViewsTest extends TestCase
             '| durata | 30 \| 20 |',
         ]), $document->body);
 
-        $this->get('/documenti/backend/specifica-lock')->assertInertia(fn (Page $page) => $page
+        $this->get('/documents/backend/specifica-lock')->assertInertia(fn (Page $page) => $page
             ->where('document.view', 'markdown')
             ->where('document.html', fn (string $html) => str_contains($html, '<h1>Specifica del lock</h1>')
                 && str_contains($html, '<strong>scade</strong>')
@@ -131,12 +131,12 @@ class DocumentViewsTest extends TestCase
         $this->upload(UploadedFile::fake()->createWithContent('pool.conf', "[mizarel]\nuser = nginx"), 'Pool');
         $this->upload(UploadedFile::fake()->createWithContent('errori.log', 'riga uno'), 'Errori');
 
-        $this->get('/documenti/backend/note')->assertInertia(fn (Page $page) => $page
+        $this->get('/documents/backend/note')->assertInertia(fn (Page $page) => $page
             ->where('document.view', 'markdown')
             ->where('document.html', fn (string $html) => str_contains($html, '<h1>Note</h1>')));
-        $this->get('/documenti/backend/config')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'json'));
-        $this->get('/documenti/backend/pool')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'conf'));
-        $this->get('/documenti/backend/errori')->assertInertia(fn (Page $page) => $page->where('document.view', 'text')->where('document.inlineUrl', null));
+        $this->get('/documents/backend/config')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'json'));
+        $this->get('/documents/backend/pool')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'conf'));
+        $this->get('/documents/backend/errori')->assertInertia(fn (Page $page) => $page->where('document.view', 'text')->where('document.inlineUrl', null));
     }
 
     public function test_pdfs_and_pictures_are_served_inline_and_nothing_else_is(): void
@@ -145,21 +145,21 @@ class DocumentViewsTest extends TestCase
         $this->upload(UploadedFile::fake()->createWithContent('manuale.pdf', '%PDF-1.4 finto'), 'Manuale');
         $this->upload(UploadedFile::fake()->createWithContent('pagina.html', '<script>alert(1)</script>'), 'Pagina');
 
-        $this->get('/documenti/backend/schema')->assertInertia(fn (Page $page) => $page
+        $this->get('/documents/backend/schema')->assertInertia(fn (Page $page) => $page
             ->where('document.view', 'image')
-            ->where('document.inlineUrl', fn (string $url) => str_contains($url, '/documenti/backend/schema/vedi')));
+            ->where('document.inlineUrl', fn (string $url) => str_contains($url, '/documents/backend/schema/view')));
 
-        $this->get('/documenti/backend/schema/vedi')->assertOk()
+        $this->get('/documents/backend/schema/view')->assertOk()
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Content-Disposition', 'inline; filename=schema.png');
 
-        $this->get('/documenti/backend/manuale')->assertInertia(fn (Page $page) => $page->where('document.view', 'pdf'));
-        $this->get('/documenti/backend/manuale/vedi')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get('/documents/backend/manuale')->assertInertia(fn (Page $page) => $page->where('document.view', 'pdf'));
+        $this->get('/documents/backend/manuale/view')->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         // An HTML file is shown as code, never served to the browser as a page.
-        $this->get('/documenti/backend/pagina')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'xml'));
-        $this->get('/documenti/backend/pagina/vedi')->assertNotFound();
+        $this->get('/documents/backend/pagina')->assertInertia(fn (Page $page) => $page->where('document.view', 'code')->where('document.language', 'xml'));
+        $this->get('/documents/backend/pagina/view')->assertNotFound();
     }
 
     public function test_a_broken_word_file_falls_back_to_the_plain_text(): void

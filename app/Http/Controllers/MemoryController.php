@@ -82,9 +82,9 @@ class MemoryController extends Controller
                 ->map(fn ($cited) => ['address' => $cited, 'url' => Markdown::url($cited)])
                 ->values(),
             'citedBy' => [
-                ...MemoryEntry::query()->active()->with('scope')->where('id', '!=', $entry->id)->where('body', 'like', $needle)->get()
+                ...MemoryEntry::query()->active()->with('scope')->where('id', '!=', $entry->id)->whereRaw("body like ? escape '\\'", [$needle])->get()
                     ->map(fn ($other) => ['address' => $other->address(), 'title' => $other->description, 'kind' => 'entry', 'url' => route('memory.show', [$other->scope->key, $other->name])]),
-                ...Document::query()->active()->with('scope')->where('kind', 'text')->where('body', 'like', $needle)->get()
+                ...Document::query()->active()->with('scope')->where('kind', 'text')->whereRaw("body like ? escape '\\'", [$needle])->get()
                     ->map(fn ($document) => ['address' => $document->address(), 'title' => $document->title, 'kind' => 'document', 'url' => route('documents.show', [$document->scope->key, $document->slug])]),
             ],
         ]);
@@ -105,12 +105,12 @@ class MemoryController extends Controller
 
         return $this->attempt(function () use ($request, $data) {
             if (MemoryEntry::query()->where('scope_id', $this->store->scope($data['scope'])->id)->where('name', strtolower(trim($data['name'])))->exists()) {
-                return back()->withInput()->withErrors(['name' => 'Esiste già una voce con questo indirizzo.']);
+                return back()->withInput()->withErrors(['name' => __('An entry with this address already exists.')]);
             }
 
             $entry = $this->store->save([...$this->payload($data), 'address' => $data['scope'].'/'.$data['name']], $this->store->author(null, $request->user()), $request->user())['entry'];
 
-            return redirect()->route('memory.show', [$entry->scope->key, $entry->name])->with('status', 'Voce creata.');
+            return redirect()->route('memory.show', [$entry->scope->key, $entry->name])->with('status', __('Entry created.'));
         });
     }
 
@@ -139,7 +139,7 @@ class MemoryController extends Controller
             $entry = $result['entry'];
 
             return redirect()->route('memory.show', [$entry->scope->key, $entry->name])
-                ->with('status', $result['changed'] ? 'Voce aggiornata.' : 'Nessuna modifica.');
+                ->with('status', $result['changed'] ? __('Entry updated.') : __('No changes.'));
         });
     }
 
@@ -150,7 +150,7 @@ class MemoryController extends Controller
         return $this->attempt(function () use ($request, $scope, $name, $restore) {
             $this->store->setArchived("{$scope}/{$name}", ! $restore, $this->store->author(null, $request->user()), $request->user());
 
-            return redirect()->route('memory.show', [$scope, $name])->with('status', $restore ? 'Voce ripristinata.' : 'Voce archiviata.');
+            return redirect()->route('memory.show', [$scope, $name])->with('status', $restore ? __('Entry restored.') : __('Entry archived.'));
         });
     }
 

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('doc_search')]
-#[Description('Cerca fra i documenti di Mizarel (analisi, specifiche, passaggi di consegne, PDF e Word caricati): titolo, descrizione e testo. Con un testo mostra anche il passaggio trovato e in quale parte del documento sta, da leggere con doc_read. Senza testo elenca tutti i documenti, anche solo di un ambito.')]
+#[Description('Searches the Mizarel documents (analyses, specifications, handovers, uploaded PDF and Word files): title, description and text. With a text it also shows the passage found and which part of the document it is in, to read with doc_read. Without text it lists all the documents, optionally of one scope only.')]
 #[IsReadOnly]
 class DocSearchTool extends MizarelTool
 {
@@ -32,12 +32,12 @@ class DocSearchTool extends MizarelTool
             ]);
 
             if ($found->isEmpty()) {
-                return Response::text('Nessun documento trovato.');
+                return Response::text('No documents found.');
             }
 
             $query = trim((string) ($validated['query'] ?? ''));
 
-            return Response::text($found->count()." documenti:\n".$found->map(fn (Document $document) => $this->documentLine($document).$this->passage($document, $query))->implode("\n"));
+            return Response::text($found->count()." documents:\n".$found->map(fn (Document $document) => $this->documentLine($document).$this->passage($document, $query))->implode("\n"));
         });
     }
 
@@ -65,17 +65,17 @@ class DocSearchTool extends MizarelTool
         $start = max(0, $at - 100);
         $piece = trim(preg_replace('/\s+/u', ' ', mb_substr($document->body, $start, 260)) ?? '');
         $parts = (int) ceil(mb_strlen($document->body) / DocReadTool::PART_SIZE);
-        $where = $parts > 1 ? ' (parte '.(intdiv($at, DocReadTool::PART_SIZE) + 1)." di {$parts})" : '';
+        $where = $parts > 1 ? ' (part '.(intdiv($at, DocReadTool::PART_SIZE) + 1)." of {$parts})" : '';
 
-        return "\n  trovato{$where}: «".($start > 0 ? '…' : '').$piece.'…»';
+        return "\n  found{$where}: «".($start > 0 ? '…' : '').$piece.'…»';
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'query' => $schema->string()->description('Il testo da cercare. Vuoto: tutti i documenti.'),
-            'scope' => $schema->string()->description('Solo i documenti di questo ambito.'),
-            'archived' => $schema->boolean()->description('true: cerca fra i documenti archiviati.'),
+            'query' => $schema->string()->description('The text to search for. Empty: all the documents.'),
+            'scope' => $schema->string()->description('Only the documents of this scope.'),
+            'archived' => $schema->boolean()->description('true: search the archived documents.'),
         ];
     }
 }

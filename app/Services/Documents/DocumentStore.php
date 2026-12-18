@@ -59,10 +59,10 @@ class DocumentStore
 
             if ($documents === null || $documents->isEmpty()) {
                 $needle = '%'.addcslashes($q, '\\%_').'%';
-                $documents = $query->where(fn ($w) => $w->where('documents.slug', 'like', $needle)
-                    ->orWhere('documents.title', 'like', $needle)
-                    ->orWhere('documents.description', 'like', $needle)
-                    ->orWhere('documents.body', 'like', $needle))->get();
+                $documents = $query->where(fn ($w) => $w->whereRaw("documents.slug like ? escape '\\'", [$needle])
+                    ->orWhereRaw("documents.title like ? escape '\\'", [$needle])
+                    ->orWhereRaw("documents.description like ? escape '\\'", [$needle])
+                    ->orWhereRaw("documents.body like ? escape '\\'", [$needle]))->get();
             }
         }
 
@@ -77,7 +77,7 @@ class DocumentStore
         $document = Document::query()->with('scope')->where('scope_id', $scope->id)->where('slug', $slug)->first();
 
         if ($document === null) {
-            throw new HttpException(404, "documento inesistente: {$scope->key}/{$slug}");
+            throw new HttpException(404, __('document not found: :address', ['address' => "{$scope->key}/{$slug}"]));
         }
 
         return $document;
@@ -120,7 +120,7 @@ class DocumentStore
             $this->checkVersion($document, $data['version'] ?? null);
 
             if ($document->kind !== 'text') {
-                throw new HttpException(409, "{$scope->key}/{$slug} è un file caricato: una nuova versione si carica dalla pagina del documento");
+                throw new HttpException(409, __(':address is an uploaded file: a new version is uploaded from the document page', ['address' => "{$scope->key}/{$slug}"]));
             }
 
             $next = [
@@ -225,7 +225,7 @@ class DocumentStore
     public function freeSlug(string $scopeKey, string $title): string
     {
         $scope = $this->memory->scope($scopeKey);
-        $base = mb_substr(Str::slug($title) ?: 'documento', 0, 70);
+        $base = mb_substr(Str::slug($title) ?: 'document', 0, 70);
         $slug = $base;
 
         for ($i = 2; Document::query()->where('scope_id', $scope->id)->where('slug', $slug)->exists(); $i++) {
@@ -309,7 +309,7 @@ class DocumentStore
     private function refuseRepository(Document $document): void
     {
         if ($document->fromRepository()) {
-            throw new HttpException(409, "{$document->loadMissing('scope')->address()} viene dal repository {$document->repo} e si modifica lì ({$document->repoUrl()}): Mizarel lo aggiorna da solo ogni notte");
+            throw new HttpException(409, __(':address comes from the repository :repo and is changed there (:url): Mizarel updates it by itself every night', ['address' => $document->loadMissing('scope')->address(), 'repo' => $document->repo, 'url' => $document->repoUrl()]));
         }
     }
 
@@ -318,11 +318,11 @@ class DocumentStore
         $address = $document->loadMissing('scope')->address();
 
         if ($version === null || $version === '') {
-            throw new HttpException(409, "il documento {$address} esiste già (versione {$document->version}): leggilo e rimandalo con la sua versione");
+            throw new HttpException(409, __('the document :address already exists (version :version): read it and send it back with its version', ['address' => $address, 'version' => $document->version]));
         }
 
         if ((int) $version !== $document->version) {
-            throw new HttpException(409, "il documento {$address} è cambiato nel frattempo (ora è alla versione {$document->version}): rileggilo prima di modificarlo");
+            throw new HttpException(409, __('the document :address changed in the meantime (it is now at version :version): read it again before changing it', ['address' => $address, 'version' => $document->version]));
         }
     }
 
@@ -352,10 +352,10 @@ class DocumentStore
 
     private function title(mixed $value): string
     {
-        $title = trim(preg_replace('/\s+/u', ' ', $this->memory->clean($value, 'titolo')));
+        $title = trim(preg_replace('/\s+/u', ' ', $this->memory->clean($value, 'title')));
 
         if ($title === '' || mb_strlen($title) > 200) {
-            throw new HttpException(422, 'titolo obbligatorio (massimo 200 caratteri)');
+            throw new HttpException(422, __('title required (at most 200 characters)'));
         }
 
         return $title;
@@ -363,14 +363,14 @@ class DocumentStore
 
     private function body(mixed $value): string
     {
-        $body = rtrim($this->memory->clean($value, 'testo'));
+        $body = rtrim($this->memory->clean($value, 'text'));
 
         if (trim($body) === '') {
-            throw new HttpException(422, 'testo obbligatorio');
+            throw new HttpException(422, __('text required'));
         }
 
         if (mb_strlen($body) > self::MAX_BODY) {
-            throw new HttpException(422, 'documento troppo lungo (massimo '.self::MAX_BODY.' caratteri)');
+            throw new HttpException(422, __('document too long (at most :max characters)', ['max' => self::MAX_BODY]));
         }
 
         return $body;
@@ -378,7 +378,7 @@ class DocumentStore
 
     private function note(mixed $value): ?string
     {
-        $note = trim(preg_replace('/\s+/u', ' ', $this->memory->clean($value, 'nota')));
+        $note = trim(preg_replace('/\s+/u', ' ', $this->memory->clean($value, 'note')));
 
         return $note === '' ? null : mb_substr($note, 0, 300);
     }

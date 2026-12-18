@@ -22,14 +22,14 @@ use ZipArchive;
  * To restore: download a zip, put `database.sqlite` where DB_DATABASE points
  * and the content of `files/` in MIZAREL_FILES_ROOT, owned by the web user.
  */
-#[Signature('mizarel:backup {--keep=30 : quante copie tenere}')]
-#[Description('Copia database e documenti di Mizarel nello storage dei backup (S3)')]
+#[Signature('mizarel:backup {--keep=30 : how many copies to keep}')]
+#[Description('Copies the Mizarel database and documents to the backup storage (S3)')]
 class Backup extends Command
 {
     public function handle(): int
     {
         if (DB::connection()->getDriverName() !== 'sqlite') {
-            $this->error('Il backup sa copiare solo un database SQLite.');
+            $this->error('The backup can only copy an SQLite database.');
 
             return self::FAILURE;
         }
@@ -53,14 +53,14 @@ class Backup extends Command
             Storage::disk('backups')->writeStream($name, $stream);
             is_resource($stream) && fclose($stream);
 
-            $size = number_format(filesize($zipPath) / 1024 / 1024, 1, ',', '.');
+            $size = number_format(filesize($zipPath) / 1024 / 1024, 1);
             $removed = $this->prune(max(1, (int) $this->option('keep')));
 
-            $this->info("Backup {$name}: {$size} MB, database e {$files} file di documenti. Copie vecchie tolte: {$removed}.");
+            $this->info("Backup {$name}: {$size} MB, database and {$files} document files. Old copies removed: {$removed}.");
 
             return self::SUCCESS;
         } catch (Throwable $e) {
-            $this->error('Backup non riuscito: '.$e->getMessage());
+            $this->error('Backup failed: '.$e->getMessage());
             report($e);
 
             return self::FAILURE;

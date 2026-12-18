@@ -23,7 +23,7 @@ class ScopesTest extends TestCase
         app(MemoryStore::class)->save(['address' => 'frontend/url-articoli', 'type' => 'technical', 'description' => 'URL degli articoli del negozio', 'body' => 'Schema.'], 'Luca', $luca);
 
         MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'shop', 'name' => 'Shop', 'description' => 'Il frontend del negozio'])
-            ->assertOk()->assertSee('Creato: ambito shop («Shop»)');
+            ->assertOk()->assertSee('Created: scope shop («Shop»): Il frontend del negozio');
 
         MizarelServer::actingAs($luca)->tool(MemoryWriteTool::class, [
             'address' => 'frontend/url-articoli', 'type' => 'technical', 'description' => 'URL degli articoli del negozio', 'body' => 'Schema.',
@@ -31,10 +31,10 @@ class ScopesTest extends TestCase
         ])->assertOk();
 
         MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'shop', 'remove' => true])
-            ->assertHasErrors(["l'ambito shop ha ancora 1 voci"]);
+            ->assertHasErrors(['the scope shop still has 1 entries and 0 documents']);
 
         MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'shop', 'description' => 'Il frontend Nuxt del negozio'])
-            ->assertOk()->assertSee('Aggiornato: ambito shop («Shop»): Il frontend Nuxt del negozio');
+            ->assertOk()->assertSee('Updated: scope shop («Shop»): Il frontend Nuxt del negozio');
 
         // An emptied scope goes away, with the history of the entries that left it.
         MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'temporaneo', 'name' => 'Prova', 'description' => 'x'])->assertOk();
@@ -46,12 +46,12 @@ class ScopesTest extends TestCase
             'address' => 'temporaneo/url-articoli', 'type' => 'technical', 'description' => 'URL degli articoli del negozio', 'body' => 'Schema.',
             'version' => 3, 'move_to' => 'shop/url-articoli',
         ])->assertOk();
-        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'temporaneo', 'remove' => true])->assertOk()->assertSee('Ambito temporaneo tolto.');
+        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'temporaneo', 'remove' => true])->assertOk()->assertSee('Scope temporaneo removed.');
         $this->assertFalse(Scope::query()->where('key', 'temporaneo')->exists());
         $this->assertSame('shop', MemoryEntry::query()->first()->scope->key);
 
-        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'comune', 'remove' => true])->assertHasErrors(['«comune» non si toglie']);
-        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'Shop!', 'name' => 'x', 'description' => 'x'])->assertHasErrors(['chiave non valida']);
+        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'general', 'remove' => true])->assertHasErrors(['«general» cannot be removed']);
+        MizarelServer::actingAs($luca)->tool(ScopeSaveTool::class, ['key' => 'Shop!', 'name' => 'x', 'description' => 'x'])->assertHasErrors(['invalid key: only lowercase letters, digits and hyphens']);
     }
 
     public function test_sub_scopes_one_level_deep_and_what_they_change(): void
@@ -61,16 +61,16 @@ class ScopesTest extends TestCase
         $tool = fn (array $arguments) => MizarelServer::actingAs($writer)->tool(ScopeSaveTool::class, $arguments);
 
         $tool(['key' => 'platform', 'name' => 'Platform', 'description' => 'Quello che vale per tutte le app Platform'])->assertOk();
-        $tool(['key' => 'audio', 'name' => 'Audio', 'description' => 'Gli audio', 'parent' => 'platform'])->assertOk()->assertSee('Creato: ambito audio sotto platform');
-        $tool(['key' => 'importer', 'name' => 'Importer', 'description' => 'Le agenzie', 'parent' => 'platform'])->assertOk()->assertSee('Aggiornato: ambito importer sotto platform');
-        $tool(['key' => 'backend', 'parent' => 'platform'])->assertOk()->assertSee('Aggiornato: ambito backend sotto platform');
+        $tool(['key' => 'audio', 'name' => 'Audio', 'description' => 'Gli audio', 'parent' => 'platform'])->assertOk()->assertSee('Created: scope audio under platform');
+        $tool(['key' => 'importer', 'name' => 'Importer', 'description' => 'Le agenzie', 'parent' => 'platform'])->assertOk()->assertSee('Updated: scope importer under platform');
+        $tool(['key' => 'backend', 'parent' => 'platform'])->assertOk()->assertSee('Updated: scope backend under platform');
 
-        // One level only, and `comune` stays out of it.
-        $tool(['key' => 'parser', 'name' => 'x', 'description' => 'x', 'parent' => 'importer'])->assertHasErrors(['importer è già un sottoambito']);
-        $tool(['key' => 'platform', 'parent' => 'frontend'])->assertHasErrors(['platform ha dei sottoambiti']);
-        $tool(['key' => 'comune', 'parent' => 'platform'])->assertHasErrors(['«comune» non ha sottoambiti']);
-        $tool(['key' => 'media', 'parent' => 'nessuno'])->assertHasErrors(['ambito padre inesistente']);
-        $tool(['key' => 'platform', 'remove' => true])->assertHasErrors(['ha dei sottoambiti']);
+        // One level only, and `general` stays out of it.
+        $tool(['key' => 'parser', 'name' => 'x', 'description' => 'x', 'parent' => 'importer'])->assertHasErrors(['importer is already a sub-scope']);
+        $tool(['key' => 'platform', 'parent' => 'frontend'])->assertHasErrors(['platform has sub-scopes: it cannot go under another scope']);
+        $tool(['key' => 'general', 'parent' => 'platform'])->assertHasErrors(['«general» has no sub-scopes']);
+        $tool(['key' => 'media', 'parent' => 'nessuno'])->assertHasErrors(['parent scope not found: nessuno']);
+        $tool(['key' => 'platform', 'remove' => true])->assertHasErrors(['the scope platform has sub-scopes']);
 
         $store->save(['address' => 'platform/stile-codice', 'type' => 'rule', 'description' => 'Come si scrive il codice in ogni app Platform', 'body' => 'lint.sh'], 'Luca', $writer);
         $store->save(['address' => 'importer/parser', 'type' => 'technical', 'description' => 'I parser delle agenzie', 'body' => 'Uno per agenzia.'], 'Luca', $writer);
@@ -80,12 +80,12 @@ class ScopesTest extends TestCase
         $this->assertEqualsCanonicalizing(['platform/stile-codice', 'importer/parser'], $store->list(['scope' => 'platform'])->map->address()->all());
         $this->assertSame(['importer/parser'], $store->list(['scope' => 'importer'])->map->address()->all());
 
-        // Working on importer, the agent gets importer, its parent and comune in the index; the rest is counted.
+        // Working on importer, the agent gets importer, its parent and general in the index; the rest is counted.
         $context = app(\App\Services\Memory\MemoryContext::class)->build(scopeKey: 'importer');
         $this->assertStringContainsString('- platform/stile-codice: Come si scrive il codice', $context);
         $this->assertStringContainsString('- importer/parser: I parser', $context);
         $this->assertStringNotContainsString('frontend/nuxt', $context);
-        $this->assertStringContainsString('  - `importer`: Le agenzie **(quello di questa conversazione)**', $context);
+        $this->assertStringContainsString('  - `importer`: Le agenzie **(the one of this conversation)**', $context);
 
         // The sidebar: tree order, a parent counts its sub-scopes too.
         $nav = collect($this->actingAs($writer)->get('/')->viewData('page')['props']['navScopes']);
@@ -97,8 +97,8 @@ class ScopesTest extends TestCase
 
         // From the page: back on top.
         $importer = Scope::query()->where('key', 'importer')->first();
-        $this->actingAs($writer)->put("/ambiti/{$importer->id}", ['name' => 'Importer', 'description' => 'Le agenzie', 'position' => 50, 'parent' => ''])
-            ->assertSessionHas('status', 'Ambito importer aggiornato.');
+        $this->actingAs($writer)->put("/scopes/{$importer->id}", ['name' => 'Importer', 'description' => 'Le agenzie', 'position' => 50, 'parent' => ''])
+            ->assertSessionHas('status', 'Scope importer updated.');
         $this->assertNull($importer->refresh()->parent_id);
     }
 
@@ -109,27 +109,27 @@ class ScopesTest extends TestCase
         MizarelServer::actingAs($reader)->tool(ScopeSaveTool::class, ['key' => 'x', 'name' => 'x', 'description' => 'x'])
             ->assertHasErrors();
 
-        $this->actingAs($reader)->get('/ambiti')->assertOk();
-        $this->actingAs($reader)->post('/ambiti', ['key' => 'x', 'name' => 'x', 'description' => 'x'])->assertForbidden();
+        $this->actingAs($reader)->get('/scopes')->assertOk();
+        $this->actingAs($reader)->post('/scopes', ['key' => 'x', 'name' => 'x', 'description' => 'x'])->assertForbidden();
     }
 
     public function test_a_writer_manages_them_from_the_page(): void
     {
         $writer = User::factory()->create(['role' => 'writer']);
 
-        $this->actingAs($writer)->post('/ambiti', ['key' => 'shop', 'name' => 'Shop', 'description' => 'Il frontend del negozio'])
-            ->assertSessionHas('status', 'Ambito shop creato.');
+        $this->actingAs($writer)->post('/scopes', ['key' => 'shop', 'name' => 'Shop', 'description' => 'Il frontend del negozio'])
+            ->assertSessionHas('status', 'Scope shop created.');
         $scope = Scope::query()->where('key', 'shop')->first();
 
-        $this->actingAs($writer)->put("/ambiti/{$scope->id}", ['name' => 'Shop (frontend)', 'description' => 'Nuxt', 'position' => 50])
-            ->assertSessionHas('status', 'Ambito shop aggiornato.');
+        $this->actingAs($writer)->put("/scopes/{$scope->id}", ['name' => 'Shop (frontend)', 'description' => 'Nuxt', 'position' => 50])
+            ->assertSessionHas('status', 'Scope shop updated.');
         $this->assertSame('Shop (frontend)', $scope->refresh()->name);
 
-        $this->actingAs($writer)->post('/ambiti', ['key' => 'shop', 'name' => 'x', 'description' => 'x'])->assertSessionHasErrors('key');
+        $this->actingAs($writer)->post('/scopes', ['key' => 'shop', 'name' => 'x', 'description' => 'x'])->assertSessionHasErrors('key');
 
         config(['mizarel.repository_docs.repositories' => ['backend' => ['scope' => 'backend', 'branch' => 'dev']]]);
-        $this->actingAs($writer)->delete("/ambiti/{$scope->id}")->assertSessionHas('status', 'Ambito shop tolto.');
+        $this->actingAs($writer)->delete("/scopes/{$scope->id}")->assertSessionHas('status', 'Scope shop removed.');
         $platform = Scope::query()->where('key', 'backend')->first();
-        $this->actingAs($writer)->delete("/ambiti/{$platform->id}")->assertSessionHasErrors('scope');
+        $this->actingAs($writer)->delete("/scopes/{$platform->id}")->assertSessionHasErrors('scope');
     }
 }

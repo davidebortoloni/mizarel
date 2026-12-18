@@ -13,6 +13,8 @@
 #
 # Locally, for a try: MIZAREL_APP=. MIZAREL_DATA=/tmp/mizarel-data MIZAREL_WEB_USER= bash deploy/repo-docs.sh
 set -uo pipefail
+# A path of a repository is a path, never a pathspec with magic (`:(glob)…`).
+export GIT_LITERAL_PATHSPECS=1
 
 APP="${MIZAREL_APP:-/var/www/mizarel}"
 DATA="${MIZAREL_DATA:-/var/lib/mizarel}"
@@ -28,23 +30,27 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/out"
 
 cd "$APP" || exit 1
-as_web php artisan mizarel:repo-docs --list > "$work/list" || { echo "elenco dei repository non letto"; exit 1; }
+as_web php artisan mizarel:repo-docs --list > "$work/list" || { echo "could not read the list of repositories"; exit 1; }
 
 while read -r name remote branch; do
   [ -n "$name" ] || continue
+  # Root runs git with what the web user printed: nothing that could be read as an option or a path.
+  case "$name" in -*|.*|*..*|*/*) echo "$name: name not valid, skipped"; continue ;; esac
+  case "$branch" in ""|-*|*..*) echo "$name: branch not valid, skipped"; continue ;; esac
+  case "$remote" in ""|-*) echo "$name: remote not valid, skipped"; continue ;; esac
   bare="$REPOS/$name.git"
 
   # First time: commits and trees of one branch, no file content. Then: only what is new on that branch.
   if [ ! -d "$bare" ]; then
-    timeout 600 git clone -q --bare --filter=blob:none --no-tags --single-branch --branch "$branch" "$remote" "$bare" 2>/dev/null \
-      || { rm -rf "$bare"; timeout 600 git clone -q --bare --filter=blob:none --no-tags --single-branch "$remote" "$bare"; } \
-      || { echo "$name: primo scaricamento non riuscito"; rm -rf "$bare"; continue; }
+    timeout 600 git clone -q --bare --filter=blob:none --no-tags --single-branch --branch "$branch" -- "$remote" "$bare" 2>/dev/null \
+      || { rm -rf "$bare"; timeout 600 git clone -q --bare --filter=blob:none --no-tags --single-branch -- "$remote" "$bare"; } \
+      || { echo "$name: first fetch failed"; rm -rf "$bare"; continue; }
   fi
 
   ref="$branch"
   git -C "$bare" rev-parse -q --verify "refs/heads/$ref^{commit}" >/dev/null || ref=$(git -C "$bare" symbolic-ref --short HEAD 2>/dev/null)
-  [ -n "$ref" ] || { echo "$name: nessun branch da leggere"; continue; }
-  timeout 300 git -C "$bare" fetch -q --no-tags origin "+refs/heads/$ref:refs/heads/$ref" || { echo "$name: aggiornamento non riuscito, resta com'era"; continue; }
+  [ -n "$ref" ] || { echo "$name: no branch to read"; continue; }
+  timeout 300 git -C "$bare" fetch -q --no-tags origin "+refs/heads/$ref:refs/heads/$ref" || { echo "$name: update failed, left as it was"; continue; }
 
   dest="$work/out/$name"
   mkdir -p "$dest/files"
@@ -60,6 +66,7 @@ while read -r name remote branch; do
     timeout 300 git -C "$bare" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head --filter=blob:none origin $blobs || ok=0
   fi
   while [ "$ok" = 1 ] && IFS= read -r path; do
+    case "/$path/" in */../*|//*) continue ;; esac
     blob=$(git -C "$bare" rev-parse -q --verify "$ref:$path") || continue
     mkdir -p "$dest/files/$(dirname "$path")"
     timeout 120 git -C "$bare" cat-file blob "$blob" > "$dest/files/$path" || { ok=0; break; }
@@ -68,7 +75,7 @@ while read -r name remote branch; do
   done < "$dest/wanted"
 
   # Half a repository is not imported: its documents would look deleted.
-  [ "$ok" = 1 ] && mv "$dest/manifest.tmp" "$dest/manifest.tsv" || echo "$name: file non scaricati, resta com'era"
+  [ "$ok" = 1 ] && mv "$dest/manifest.tmp" "$dest/manifest.tsv" || echo "$name: files not fetched, left as it was"
 done < "$work/list"
 
 rm -rf "$OUT.new"
@@ -78,4 +85,4 @@ rm -rf "$OUT"
 mv "$OUT.new" "$OUT"
 
 as_web php artisan mizarel:repo-docs "$OUT"
-echo "Spazio usato: $(du -sh "$REPOS" | cut -f1) di repository, $(du -sh "$OUT" | cut -f1) di documenti."
+echo "Space used: $(du -sh "$REPOS" | cut -f1) of repositories, $(du -sh "$OUT" | cut -f1) of documents."

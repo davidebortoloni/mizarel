@@ -3,6 +3,8 @@
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,10 +24,19 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
 
-        $middleware->web(append: [EnsureUserIsActive::class, HandleInertiaRequests::class]);
+        $middleware->web(append: [EnsureUserIsActive::class, SetLocale::class, HandleInertiaRequests::class]);
 
-        // Behind the nginx of the server, which terminates HTTPS.
-        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        // On every answer, also when no nginx sits in front (Docker, artisan serve).
+        $middleware->append(SecurityHeaders::class);
+
+        // Behind the nginx of the server, which terminates HTTPS. Behind another reverse proxy
+        // (Docker, a load balancer) list its addresses in TRUSTED_PROXIES, comma separated, or '*'.
+        $proxies = env('TRUSTED_PROXIES');
+        $middleware->trustProxies(at: match (true) {
+            $proxies === '*' => '*',
+            filled($proxies) => array_map('trim', explode(',', $proxies)),
+            default => ['127.0.0.1', '::1'],
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // The MCP endpoint answers in JSON (401 without a key), never with a redirect to the login page.

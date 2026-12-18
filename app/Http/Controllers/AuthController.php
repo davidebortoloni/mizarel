@@ -29,13 +29,13 @@ class AuthController extends Controller
         $key = 'login:'.Str::lower($credentials['email']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => 'Troppi tentativi: riprova fra '.RateLimiter::availableIn($key).' secondi.']);
+            throw ValidationException::withMessages(['email' => __('Too many attempts: try again in :seconds seconds.', ['seconds' => RateLimiter::availableIn($key)])]);
         }
 
         if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
 
-            throw ValidationException::withMessages(['email' => 'Email o password non corrette.']);
+            throw ValidationException::withMessages(['email' => __('Incorrect email or password.')]);
         }
 
         RateLimiter::clear($key);

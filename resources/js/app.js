@@ -4,6 +4,7 @@ import '../css/mizarel.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import AppLayout from './layouts/AppLayout.vue';
+import { i18n } from './lib/i18n.js';
 
 const pages = import.meta.glob('./pages/**/*.vue');
 
@@ -16,7 +17,7 @@ createInertiaApp({
         return page;
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) }).use(plugin).mount(el);
+        createApp({ render: () => h(App, props) }).use(plugin).use(i18n).mount(el);
     },
     progress: { color: '#a594ff', delay: 120 },
 });

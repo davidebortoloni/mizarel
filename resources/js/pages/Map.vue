@@ -5,7 +5,8 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
 import Icon from '../components/Icon.vue';
-import { TYPES } from '../lib/format.js';
+import { TYPES, plural } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 
 const props = defineProps({ nodes: Array, links: Array });
 const scopes = computed(() => usePage().props.navScopes ?? []);
@@ -169,12 +170,12 @@ const shortName = (id) => id.split('/')[1];
 </script>
 
 <template>
-    <Head title="Mappa" />
+    <Head :title="t('Map')" />
 
     <div class="head">
         <div>
-            <h1>Mappa</h1>
-            <p class="lead">Ogni punto è una voce, ogni quadrato un documento; le linee sono le citazioni. I più collegati sono più grandi. Passa sopra a un punto per vedere i suoi vicini, cliccalo per aprirlo; trascina per spostarti, rotellina per lo zoom.</p>
+            <h1>{{ t('Map') }}</h1>
+            <p class="lead">{{ t('Every dot is an entry, every square a document; the lines are citations. The most connected ones are bigger. Hover over a dot to see its neighbours, click it to open it; drag to move around, scroll to zoom.') }}</p>
         </div>
     </div>
 
@@ -182,13 +183,13 @@ const shortName = (id) => id.split('/')[1];
         <div class="grow filters" style="margin: 0">
             <div class="grow">
                 <Icon name="search" size="sm" />
-                <input v-model="query" class="input" type="search" placeholder="Evidenzia per nome o descrizione">
+                <input v-model="query" class="input" type="search" :placeholder="t('Highlight by name or description')">
             </div>
         </div>
         <button v-for="scope in scopes" :key="scope.key" type="button" :class="['scope-toggle', { off: hidden.has(scope.key) }]" @click="toggleScope(scope.key)">
             <span class="dot" :style="{ background: color(scope.key) }"></span> {{ scope.name }}
         </button>
-        <button type="button" class="btn sm ghost" @click="reset">Centra</button>
+        <button type="button" class="btn sm ghost" @click="reset">{{ t('Recenter') }}</button>
     </div>
 
     <div class="card map-wrap">
@@ -210,9 +211,9 @@ const shortName = (id) => id.split('/')[1];
             <div class="addr">{{ hover.id }}</div>
             <div class="t">{{ hover.title }}</div>
             <div class="hint" style="margin: 2px 0 0">
-                {{ hover.kind === 'entry' ? (TYPES[hover.type]?.label ?? 'voce') : 'documento' }} · {{ degree[hover.id] ?? 0 }} collegamenti
+                {{ hover.kind === 'entry' ? (TYPES[hover.type]?.label ?? t('entry')) : t('document') }} · {{ plural(degree[hover.id] ?? 0, t('link'), t('links')) }}
             </div>
         </div>
-        <div v-if="!graph.nodes.length" class="empty" style="position: absolute; inset: 0; display: grid; place-items: center">Nessun ambito selezionato.</div>
+        <div v-if="!graph.nodes.length" class="empty" style="position: absolute; inset: 0; display: grid; place-items: center">{{ t('No scope selected.') }}</div>
     </div>
 </template>

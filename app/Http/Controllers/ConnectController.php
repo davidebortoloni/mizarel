@@ -10,13 +10,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * «Collega il tuo agente»: the personal key and what to paste in Cursor and
+ * «Connect your agent»: the personal key and what to paste in Cursor and
  * Claude. One key per person: making a new one revokes the old, so a lost key
  * is fixed by making another. The new key is shown once, right after.
  */
 class ConnectController extends Controller
 {
-    public const TOKEN_NAME = 'agente';
+    public const TOKEN_NAME = 'agent';
 
     public function show(Request $request): Response
     {
@@ -45,6 +45,6 @@ class ConnectController extends Controller
     {
         $request->user()->tokens()->where('name', self::TOKEN_NAME)->delete();
 
-        return redirect()->route('connect')->with('status', 'Chiave revocata: il tuo agente non si collega più finché non ne crei una nuova.');
+        return redirect()->route('connect')->with('status', __('Key revoked: your agent cannot connect until you create a new one.'));
     }
 }

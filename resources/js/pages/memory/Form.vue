@@ -19,28 +19,28 @@ const form = useForm({
     version: props.entry?.version ?? null,
 });
 
-const back = computed(() => (props.entry ? `/voci/${props.entry.scope}/${props.entry.name}` : '/voci'));
+const back = computed(() => (props.entry ? `/entries/${props.entry.scope}/${props.entry.name}` : '/entries'));
 
 function save() {
     if (form.processing) return;
-    if (props.entry) form.put(`/voci/${props.entry.scope}/${props.entry.name}`);
-    else form.post('/voci');
+    if (props.entry) form.put(`/entries/${props.entry.scope}/${props.entry.name}`);
+    else form.post('/entries');
 }
 </script>
 
 <template>
-    <Head :title="entry ? `Modifica ${entry.address}` : 'Nuova voce'" />
+    <Head :title="entry ? t('Edit :address', { address: entry.address }) : t('New entry')" />
 
     <div class="crumbs">
-        <Link href="/voci">Voci</Link><span class="sep">/</span>
-        <template v-if="entry"><Link :href="back">{{ entry.address }}</Link><span class="sep">/</span><span>modifica</span></template>
-        <span v-else>nuova</span>
+        <Link href="/entries">{{ t('Entries') }}</Link><span class="sep">/</span>
+        <template v-if="entry"><Link :href="back">{{ entry.address }}</Link><span class="sep">/</span><span>{{ t('edit') }}</span></template>
+        <span v-else>{{ t('new') }}</span>
     </div>
 
     <div class="head">
         <div>
-            <h1>{{ entry ? 'Modifica la voce' : 'Nuova voce' }}</h1>
-            <p class="lead">Una voce per fatto, scritta per i colleghi, con date assolute. Mai password, chiavi o token: si scrive dove si trovano, non il valore.</p>
+            <h1>{{ entry ? t('Edit the entry') : t('New entry') }}</h1>
+            <p class="lead">{{ t('One entry per fact, written for your colleagues, with absolute dates. Never passwords, keys or tokens: write where they are kept, not their value.') }}</p>
         </div>
     </div>
 
@@ -48,45 +48,45 @@ function save() {
         <div class="with-rail">
             <div>
                 <div class="field">
-                    <label for="description">Di cosa parla, in una riga</label>
-                    <input id="description" v-model="form.description" class="input" type="text" required maxlength="300" placeholder="Per esempio: come si fa un rilascio">
-                    <div class="hint">Finisce nell'indice che ogni agente riceve all'inizio: deve far capire quando leggere la voce.</div>
+                    <label for="description">{{ t('What it is about, in one line') }}</label>
+                    <input id="description" v-model="form.description" class="input" type="text" required maxlength="300" :placeholder="t('For example: how to make a release')">
+                    <div class="hint">{{ t('It goes into the index every agent gets at the start: it should make clear when to read the entry.') }}</div>
                 </div>
-                <MarkdownEditor v-model="form.body" hint="Markdown · gli indirizzi come comune/stile-codice diventano link · Ctrl+S salva" @save="save" />
+                <MarkdownEditor v-model="form.body" :hint="t('Markdown · addresses like general/code-style become links · Ctrl+S saves')" @save="save" />
             </div>
 
             <aside class="rail">
                 <div class="card">
                     <div class="field">
-                        <label for="scope">Ambito</label>
+                        <label for="scope">{{ t('Scope') }}</label>
                         <select id="scope" v-model="form.scope" class="input">
                             <option v-for="item in scopes" :key="item.key" :value="item.key">{{ item.parent ? '↳ ' : '' }}{{ item.name }} · {{ item.key }}</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="name">Nome</label>
-                        <input id="name" v-model="form.name" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]{0,79}" placeholder="come-si-rilascia">
-                        <div class="hint">Minuscole, cifre e trattini.<template v-if="entry"> Cambiarlo, o cambiare l'ambito, sposta la voce.</template></div>
+                        <label for="name">{{ t('Name') }}</label>
+                        <input id="name" v-model="form.name" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]{0,79}" :placeholder="t('how-to-release')">
+                        <div class="hint">{{ t('Lowercase letters, digits and hyphens.') }}<template v-if="entry"> {{ t('Changing it, or changing the scope, moves the entry.') }}</template></div>
                     </div>
                     <div class="field">
-                        <label for="type">Tipo</label>
+                        <label for="type">{{ t('Type') }}</label>
                         <select id="type" v-model="form.type" class="input">
                             <option v-for="type in types" :key="type" :value="type">{{ TYPES[type]?.label ?? type }}</option>
                         </select>
                         <div class="hint">{{ TYPES[form.type]?.hint }}</div>
                     </div>
                     <div class="field">
-                        <label class="check"><input v-model="form.always" type="checkbox"> <Icon name="star" size="sm" /> Da sapere sempre</label>
-                        <div class="hint">Il testo intero arriva a ogni agente all'inizio. Solo per poche regole corte.</div>
+                        <label class="check"><input v-model="form.always" type="checkbox"> <Icon name="star" size="sm" /> {{ t('Always loaded') }}</label>
+                        <div class="hint">{{ t('Every agent gets the full text at the start. Only for a few short rules.') }}</div>
                     </div>
                     <div class="field" style="margin-bottom: 0">
-                        <label for="position">Ordine</label>
+                        <label for="position">{{ t('Order') }}</label>
                         <input id="position" v-model="form.position" class="input" type="number" min="0" max="65535">
                     </div>
                 </div>
                 <div class="actions">
-                    <button type="submit" class="btn primary" :disabled="form.processing"><Icon name="check" size="sm" /> {{ form.processing ? 'Salvo…' : 'Salva' }}</button>
-                    <Link class="btn ghost" :href="back">Annulla</Link>
+                    <button type="submit" class="btn primary" :disabled="form.processing"><Icon name="check" size="sm" /> {{ form.processing ? t('Saving…') : t('Save') }}</button>
+                    <Link class="btn ghost" :href="back">{{ t('Cancel') }}</Link>
                 </div>
             </aside>
         </div>

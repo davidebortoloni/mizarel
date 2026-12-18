@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import Icon from '../components/Icon.vue';
 import Author from '../components/Author.vue';
-import { EVENTS, eventPhrase, dayKey, dayLabel, fullDate, number, time } from '../lib/format.js';
+import { EVENTS, eventPhrase, dayKey, dayLabel, fullDate, number, plural, time } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 
 const props = defineProps({ events: Array, summary: Object, usage: Object });
 
@@ -17,30 +18,47 @@ const days = computed(() => {
     }
     return groups;
 });
+
+const lastWeek = computed(() => {
+    const s = props.summary;
+    const replace = {
+        changes: plural(s.changes, t('change'), t('changes')),
+        people: plural(s.people, t('person'), t('people')),
+        agents: number(s.by_agents),
+    };
+    return s.by_agents
+        ? t('In the last 7 days: :changes by :people, :agents of them by agents.', replace)
+        : t('In the last 7 days: :changes by :people.', replace);
+});
+
+// The sentence around the number of tokens, which is in bold.
+const usageText = computed(() => {
+    if (!props.usage?.calls) return ['', ''];
+    return t('About :tokens of text given to the agents in :calls.', { calls: plural(props.usage.calls, t('call'), t('calls')) }).split(':tokens');
+});
 </script>
 
 <template>
-    <Head title="Attività" />
+    <Head :title="t('Activity')" />
 
     <div class="head">
         <div>
-            <h1>Attività</h1>
+            <h1>{{ t('Activity') }}</h1>
             <p class="lead">
-                Chi ha scritto cosa, persone e agenti. Negli ultimi 7 giorni: {{ summary.changes }} {{ summary.changes === 1 ? 'modifica' : 'modifiche' }}
-                da {{ summary.people }} {{ summary.people === 1 ? 'persona' : 'persone' }}<template v-if="summary.by_agents">, {{ summary.by_agents }} fatte dagli agenti</template>.
+                {{ t('Who wrote what, people and agents.') }} {{ lastWeek }}
             </p>
         </div>
     </div>
 
     <section v-if="usage?.calls" class="card pad usage">
-        <div class="card-title"><Icon name="bot" size="sm" /> Mizarel e gli agenti, ultimi {{ usage.days }} giorni</div>
+        <div class="card-title"><Icon name="bot" size="sm" /> {{ t('Mizarel and the agents, last :days days', { days: usage.days }) }}</div>
         <p class="hint" style="margin-top: 0">
-            Circa <b>{{ number(usage.tokens) }} token</b> di testo dati agli agenti in {{ number(usage.calls) }} chiamate.
-            Ogni testo resta poi nella conversazione e viene rimandato a ogni passo: il costo vero è più alto, ma è questo il numero da tenere basso.
+            {{ usageText[0] }}<b>{{ plural(usage.tokens, t('token'), t('tokens')) }}</b>{{ usageText[1] }}
+            {{ t('Each text then stays in the conversation and is sent again at every step: the real cost is higher, but this is the number to keep low.') }}
         </p>
         <table class="usage-table">
             <thead>
-                <tr><th>Persona</th><th class="num">Chiamate</th><th class="num">Token stimati</th><th>Pesa di più</th></tr>
+                <tr><th>{{ t('Person') }}</th><th class="num">{{ t('Calls') }}</th><th class="num">{{ t('Estimated tokens') }}</th><th>{{ t('Heaviest') }}</th></tr>
             </thead>
             <tbody>
                 <tr v-for="person in usage.people" :key="person.name">
@@ -64,7 +82,7 @@ const days = computed(() => {
                         <div class="sub">
                             <span class="addr">{{ event.address }}</span>
                             <span><Author :author="event.author" /> {{ eventPhrase(event.event, event.kind) }}</span>
-                            <span v-if="event.archived" class="chip archived">ora archiviat{{ event.kind === 'entry' ? 'a' : 'o' }}</span>
+                            <span v-if="event.archived" class="chip archived">{{ t('now in the archive') }}</span>
                         </div>
                     </div>
                     <time :title="fullDate(event.at)">{{ time(event.at) }}</time>
@@ -73,5 +91,5 @@ const days = computed(() => {
         </div>
     </template>
 
-    <div v-if="!events.length" class="card empty"><Icon name="activity" /><div>Ancora nessuna attività.</div></div>
+    <div v-if="!events.length" class="card empty"><Icon name="activity" /><div>{{ t('No activity yet.') }}</div></div>
 </template>

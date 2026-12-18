@@ -33,15 +33,15 @@ class ScopeController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if (Scope::query()->where('key', strtolower(trim((string) $request->input('key'))))->exists()) {
-            return back()->withErrors(['key' => 'Esiste già un ambito con questa chiave.'])->withInput();
+            return back()->withErrors(['key' => __('A scope with this key already exists.')])->withInput();
         }
 
-        return $this->saved(fn () => $this->scopes->save($request->only(['key', 'name', 'description', 'position', 'parent'])), 'creato');
+        return $this->saved(fn () => $this->scopes->save($request->only(['key', 'name', 'description', 'position', 'parent'])), 'created');
     }
 
     public function update(Request $request, Scope $scope): RedirectResponse
     {
-        return $this->saved(fn () => $this->scopes->save([...$request->only(['name', 'description', 'position', 'parent']), 'key' => $scope->key]), 'aggiornato');
+        return $this->saved(fn () => $this->scopes->save([...$request->only(['name', 'description', 'position', 'parent']), 'key' => $scope->key]), 'updated');
     }
 
     public function destroy(Scope $scope): RedirectResponse
@@ -52,7 +52,7 @@ class ScopeController extends Controller
             return back()->withErrors(['scope' => $e->getMessage()]);
         }
 
-        return back()->with('status', "Ambito {$scope->key} tolto.");
+        return back()->with('status', __('Scope :key removed.', ['key' => $scope->key]));
     }
 
     private function saved(callable $save, string $done): RedirectResponse
@@ -63,6 +63,8 @@ class ScopeController extends Controller
             return back()->withErrors(['scope' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', "Ambito {$result['scope']->key} {$done}.");
+        return back()->with('status', $done === 'created'
+            ? __('Scope :key created.', ['key' => $result['scope']->key])
+            : __('Scope :key updated.', ['key' => $result['scope']->key]));
     }
 }

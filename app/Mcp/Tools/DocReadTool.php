@@ -12,11 +12,11 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('doc_read')]
-#[Description('Legge un documento di Mizarel (ambito/nome), con la sua versione. Per i file caricati restituisce il testo estratto e il link per scaricare l\'originale. I documenti lunghi arrivano a pezzi da 12.000 caratteri: per non leggerli tutti, cerca prima con doc_search, che dice in quale parte sta il passaggio, e chiedi solo quella con part.')]
+#[Description('Reads a Mizarel document (scope/name), with its version. For uploaded files it returns the extracted text and the link to download the original. Long documents come in parts of 12,000 characters: to avoid reading them all, search first with doc_search, which says which part the passage is in, and ask only for that one with part.')]
 #[IsReadOnly]
 class DocReadTool extends MizarelTool
 {
-    /** Characters per part (about 3.000 tokens): a long PDF must not fill the agent's context, and doc_search finds the right passage first. */
+    /** Characters per part (about 3,000 tokens): a long PDF must not fill the agent's context, and doc_search finds the right passage first. */
     public const PART_SIZE = 12_000;
 
     public function handle(Request $request, DocumentStore $documents): Response
@@ -33,34 +33,34 @@ class DocReadTool extends MizarelTool
             $parts = max(1, (int) ceil($length / self::PART_SIZE));
 
             if ($part > $parts) {
-                return Response::error("il documento ha {$parts} parti");
+                return Response::error("the document has {$parts} parts");
             }
 
             $header = [
-                $document->address().' · '.($document->kind === 'file' ? "file {$document->file_name}" : 'testo')." · versione {$document->version}"
-                    .($document->archived_at ? ' · ARCHIVIATO' : ''),
+                $document->address().' · '.($document->kind === 'file' ? "file {$document->file_name}" : 'text')." · version {$document->version}"
+                    .($document->archived_at ? ' · ARCHIVED' : ''),
                 $document->title,
                 $document->description,
-                'modificato il '.$document->updated_at?->timezone('Europe/Rome')->format('d/m/Y H:i')." da {$document->author}".($document->note ? " ({$document->note})" : ''),
-                'pagina: '.$this->pageUrl('documents.show', [$document->scope->key, $document->slug]),
+                'changed on '.$document->updated_at?->timezone(config('mizarel.timezone'))->format('Y-m-d H:i')." by {$document->author}".($document->note ? " ({$document->note})" : ''),
+                'page: '.$this->pageUrl('documents.show', [$document->scope->key, $document->slug]),
             ];
 
             // A document of a repository opens with what it is worth: a proposal must not be taken for what the code does.
             if ($document->fromRepository()) {
                 array_unshift($header, '⚠ '.RepositoryDocs::notice($document));
-                $header[] = 'nel repository: '.$document->repoUrl();
+                $header[] = 'in the repository: '.$document->repoUrl();
             }
 
             if ($document->kind === 'file') {
-                $header[] = 'originale: '.$this->pageUrl('documents.download', [$document->scope->key, $document->slug]);
+                $header[] = 'original: '.$this->pageUrl('documents.download', [$document->scope->key, $document->slug]);
 
                 if ($length === 0) {
-                    return Response::text(implode("\n", $header)."\n\n(Da questo file non è stato possibile estrarre il testo: si scarica dalla pagina.)");
+                    return Response::text(implode("\n", $header)."\n\n(No text could be extracted from this file: download it from the page.)");
                 }
             }
 
             if ($parts > 1) {
-                $header[] = "parte {$part} di {$parts}";
+                $header[] = "part {$part} of {$parts}";
             }
 
             return Response::text(implode("\n", $header)."\n\n".mb_substr($document->body, ($part - 1) * self::PART_SIZE, self::PART_SIZE));
@@ -70,8 +70,8 @@ class DocReadTool extends MizarelTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('L\'indirizzo del documento, ambito/nome.')->required(),
-            'part' => $schema->integer()->description('Per i documenti lunghi: quale parte (dalla 1).'),
+            'address' => $schema->string()->description('The address of the document, scope/name.')->required(),
+            'part' => $schema->integer()->description('For long documents: which part (from 1).'),
         ];
     }
 }

@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('doc_write')]
-#[Description('Crea un documento di testo (Markdown) in Mizarel o ne scrive una nuova versione intera (in quel caso serve la versione letta con doc_read). Per testi lunghi: analisi, specifiche, procedure, passaggi di consegne. Mai password o chiavi. I file (PDF, Word) si caricano dalla pagina web.')]
+#[Description('Creates a text document (Markdown) in Mizarel or writes a whole new version of it (in that case it needs the version read with doc_read). For long texts: analyses, specifications, procedures, handovers. Never passwords or keys. Files (PDF, Word) are uploaded from the web page.')]
 class DocWriteTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -27,9 +27,9 @@ class DocWriteTool extends MizarelTool
             );
 
             $document = $result['document'];
-            $what = $result['created'] ? 'Creato' : ($result['changed'] ? 'Aggiornato' : 'Nessuna modifica (il testo era identico)');
+            $what = $result['created'] ? 'Created' : ($result['changed'] ? 'Updated' : 'No changes (the text was identical)');
 
-            return Response::text("{$what}: {$document->address()}, versione {$document->version}. Pagina: "
+            return Response::text("{$what}: {$document->address()}, version {$document->version}. Page: "
                 .$this->pageUrl('documents.show', [$document->scope->key, $document->slug]));
         });
     }
@@ -37,12 +37,12 @@ class DocWriteTool extends MizarelTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('Ambito/nome del documento, il nome in minuscole, cifre e trattini (es. «backend/analisi-lock-contenuti»).')->required(),
-            'title' => $schema->string()->description('Il titolo, leggibile.')->required(),
-            'description' => $schema->string()->description('Una riga che dice di cosa parla.')->required(),
-            'body' => $schema->string()->description('Il testo intero, in Markdown.')->required(),
-            'note' => $schema->string()->description('Cosa cambia in questa versione, in una riga.'),
-            'version' => $schema->integer()->description('Solo per un documento che esiste: la versione letta con doc_read.'),
+            'address' => $schema->string()->description('Scope/name of the document, the name in lowercase letters, digits and hyphens (e.g. «backend/content-lock-analysis»).')->required(),
+            'title' => $schema->string()->description('The title, human-readable.')->required(),
+            'description' => $schema->string()->description('One line saying what it is about.')->required(),
+            'body' => $schema->string()->description('The whole text, in Markdown.')->required(),
+            'note' => $schema->string()->description('What changes in this version, in one line.'),
+            'version' => $schema->integer()->description('Only for an existing document: the version read with doc_read.'),
         ];
     }
 }

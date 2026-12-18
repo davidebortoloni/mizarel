@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('memory_context')]
-#[Description('Il punto di partenza di Mizarel, la memoria comune del team di sviluppo: come funziona, le voci da sapere sempre e l\'indice delle voci e dei documenti dell\'ambito (gli altri ambiti solo contati). Chiamalo una volta all\'inizio di una conversazione di lavoro, con l\'ambito del progetto (per esempio backend, media, frontend) se lo conosci.')]
+#[Description('The starting point of Mizarel, the shared memory of the development team: how it works, the entries to always know, and the index of the entries and documents of the scope (the other scopes only counted). Call it once at the start of a work conversation, with the scope of the project (for example backend, media, frontend) if you know it.')]
 #[IsReadOnly]
 class MemoryContextTool extends MizarelTool
 {
@@ -33,7 +33,7 @@ class MemoryContextTool extends MizarelTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'scope' => $schema->string()->description('L\'ambito del progetto su cui si lavora (per esempio «backend»): indice completo di quello e di «comune». Vuoto: tutto finché ci sta.'),
+            'scope' => $schema->string()->description('The scope of the project you are working on (for example «backend»): full index of that one and of «general». Empty: everything, as long as it fits.'),
         ];
     }
 }

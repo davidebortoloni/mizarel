@@ -19,7 +19,7 @@ class EnsureRole
             default => false,
         };
 
-        abort_unless($allowed, 403, 'Non hai i permessi per questa pagina.');
+        abort_unless($allowed, 403, __('You do not have permission to view this page.'));
 
         return $next($request);
     }

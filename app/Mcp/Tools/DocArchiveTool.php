@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('doc_archive')]
-#[Description('Archivia un documento superato di Mizarel (non si cancella: resta consultabile e si può ripristinare). Con restore=true lo ripristina.')]
+#[Description('Archives an outdated Mizarel document (it is not deleted: it can still be consulted and can be restored). With restore=true it restores it.')]
 class DocArchiveTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -27,18 +27,18 @@ class DocArchiveTool extends MizarelTool
             $result = $documents->setArchived($validated['address'], ! $restore, $this->author($request->user()), $request->user());
 
             if (! $result['changed']) {
-                return Response::text($restore ? 'Il documento era già attivo.' : 'Il documento era già archiviato.');
+                return Response::text($restore ? 'The document was already active.' : 'The document was already archived.');
             }
 
-            return Response::text(($restore ? 'Ripristinato: ' : 'Archiviato: ').$result['document']->address().'.');
+            return Response::text(($restore ? 'Restored: ' : 'Archived: ').$result['document']->address().'.');
         });
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('L\'indirizzo del documento, ambito/nome.')->required(),
-            'restore' => $schema->boolean()->description('true per ripristinare un documento archiviato.'),
+            'address' => $schema->string()->description('The address of the document, scope/name.')->required(),
+            'restore' => $schema->boolean()->description('true to restore an archived document.'),
         ];
     }
 }

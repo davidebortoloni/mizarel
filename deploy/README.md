@@ -1,36 +1,40 @@
-# Mizarel su un server
+# Mizarel on a server
 
-Questa guida installa Mizarel su un server Linux con nginx, PHP-FPM e Let's Encrypt. Gli esempi usano:
-- `mizarel.example.com` come nome;
-- `/var/www/mizarel` per il codice;
-- `/var/lib/mizarel` per i dati;
-- `www-data` come utente web (Debian e Ubuntu; su CentOS, Rocky e simili di solito è `nginx`).
+This guide installs Mizarel on a Linux server with nginx, PHP-FPM and Let's Encrypt. If you would rather use Docker, see [Run it with Docker](../README.md#run-it-with-docker).
 
-Se i tuoi sono diversi, cambiali nei comandi e nei file di `deploy/`. Gli script `update.sh` e `repo-docs.sh` leggono `MIZAREL_APP`, `MIZAREL_DATA` e `MIZAREL_WEB_USER`.
+The examples use:
+- `mizarel.example.com` as the name;
+- `/var/www/mizarel` for the code;
+- `/var/lib/mizarel` for the data;
+- `www-data` as the web user (Debian and Ubuntu; on CentOS, Rocky and similar it is usually `nginx`).
 
-Due scelte di fondo:
-- **i dati stanno fuori dal codice**, in `/var/lib/mizarel`: il database SQLite e i file dei documenti. Un aggiornamento non li tocca mai;
-- **Mizarel ha un pool PHP-FPM suo** (`deploy/php-fpm/mizarel.conf`), con un `open_basedir` che copre il codice, i dati e `/tmp`.
+If yours differ, change them in the commands and in the files of `deploy/`. The scripts `update.sh` and `repo-docs.sh` read `MIZAREL_APP`, `MIZAREL_DATA` and `MIZAREL_WEB_USER`.
 
-I comandi si lanciano come root. `artisan` invece si lancia come utente web, così nessun file finisce di proprietà di root.
+Two choices shape the setup:
+- **data lives outside the code**, in `/var/lib/mizarel`: the SQLite database and the uploaded files. An update never touches them;
+- **Mizarel has its own PHP-FPM pool** (`deploy/php-fpm/mizarel.conf`), with an `open_basedir` that covers the code, the data and `/tmp`.
 
-## Prima installazione
+Commands run as root. The code belongs to root: the web user can write only in `storage/`, `bootstrap/cache/` and the data folder, and can read `.env`. Root runs `deploy/update.sh` and, every night, `deploy/repo-docs.sh`: if the web user could change them, a hole in the web application would become root. `artisan` runs as the web user, so nothing in `storage/` ends up owned by root.
 
-**0. Il nome deve già puntare al server:**
+You need PHP 8.3 or newer with `pdo_sqlite`, `mbstring`, `zip`, `fileinfo` and `intl`, Composer, Node 22 and nginx.
+
+## First installation
+
+**0. The name must already point to the server:**
 
 ```sh
 getent hosts mizarel.example.com
 ```
 
-**1. Codice.** Il frontend in Vue si compila con Node:
+**1. Code.** The Vue interface is built with Node:
 
 ```sh
-cd /var/www && git clone <indirizzo del repository> mizarel
+cd /var/www && git clone https://github.com/davidebortoloni/mizarel.git mizarel
 cd mizarel && composer install --no-dev --optimize-autoloader --no-interaction
 npm ci --no-audit --no-fund && npm run build
 ```
 
-**2. Cartella dei dati.** Se SELinux è attivo, va anche detto che l'utente web può scriverci:
+**2. Data folder.** If SELinux is on, the web user must be allowed to write there too:
 
 ```sh
 mkdir -p /var/lib/mizarel/files && touch /var/lib/mizarel/database.sqlite
@@ -38,24 +42,26 @@ chown -R www-data:www-data /var/lib/mizarel && chmod 750 /var/lib/mizarel
 if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then semanage fcontext -a -t httpd_sys_rw_content_t "/var/lib/mizarel(/.*)?" && restorecon -Rv /var/lib/mizarel; fi
 ```
 
-**3. Configurazione.** In `.env` vanno `APP_URL` e, per il backup, le chiavi dello storage S3 (`STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET` e, se non è AWS, `STORAGE_ENDPOINT`):
+**3. Configuration.** Set `APP_URL` in `.env` and, for the backup, the keys of your S3 storage (`STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET` and, if it is not AWS, `STORAGE_ENDPOINT`):
 
 ```sh
 cd /var/www/mizarel
 cp deploy/env.production .env && nano .env
-chown -R www-data:www-data /var/www/mizarel && chmod 640 .env
+chown -R root:root /var/www/mizarel && chown -R www-data:www-data storage bootstrap/cache
+chown root:www-data .env && chmod 660 .env
 runuser -u www-data -- php artisan key:generate --force
+chmod 640 .env
 runuser -u www-data -- php artisan migrate --force
 runuser -u www-data -- php artisan config:cache && runuser -u www-data -- php artisan route:cache && runuser -u www-data -- php artisan view:cache
 ```
 
-**4. Pool PHP-FPM.** Su Debian e Ubuntu i pool stanno in `/etc/php/<versione>/fpm/pool.d/`, su CentOS e simili in `/etc/php-fpm.d/`:
+**4. PHP-FPM pool.** On Debian and Ubuntu pools live in `/etc/php/<version>/fpm/pool.d/`, on CentOS and similar in `/etc/php-fpm.d/`:
 
 ```sh
 cp deploy/php-fpm/mizarel.conf /etc/php/8.3/fpm/pool.d/mizarel.conf && php-fpm8.3 -t && systemctl reload php8.3-fpm
 ```
 
-**5. Nginx e certificato.** Prima si attiva solo la porta 80, poi si chiede il certificato, poi si attiva HTTPS:
+**5. nginx and certificate.** First only port 80, then the certificate, then HTTPS:
 
 ```sh
 mkdir -p /var/www/letsencrypt
@@ -64,50 +70,50 @@ certbot certonly --webroot -w /var/www/letsencrypt -d mizarel.example.com --cert
 cp deploy/nginx/mizarel.conf /etc/nginx/conf.d/mizarel.conf && nginx -t && systemctl reload nginx
 ```
 
-**6. Scheduler**, che fa girare il backup di notte (e, se configurato, lo specchio dei repository):
+**6. Scheduler**, which runs the nightly backup (and, if configured, the mirror of the repositories):
 
 ```sh
 cp deploy/cron.d/mizarel /etc/cron.d/mizarel && chmod 644 /etc/cron.d/mizarel
 ```
 
-**7. Primo admin.** Il comando stampa una password temporanea; gli altri si invitano dalla pagina Persone:
+**7. First admin.** The command prints a temporary password; everyone else is invited from the People page:
 
 ```sh
-runuser -u www-data -- php artisan mizarel:user nome.cognome@example.com "Nome Cognome" --role=admin
+runuser -u www-data -- php artisan mizarel:user you@example.com "Your Name" --role=admin
 ```
 
-**8. Prova del backup.** Deve rispondere «Backup mizarel-…zip»:
+**8. Try the backup.** It should answer «Backup mizarel-…zip»:
 
 ```sh
 runuser -u www-data -- php artisan mizarel:backup
 ```
 
-## Aggiornamenti
+## Updates
 
 ```sh
 bash /var/www/mizarel/deploy/update.sh
 ```
 
-Lo script aggiorna il branch su cui è il server, poi fa `composer install`, la build del frontend (`npm ci` e `npm run build`), le migration e le cache. Il database e i documenti in `/var/lib/mizarel` non vengono toccati.
+The script pulls the branch the server is on, then runs `composer install`, the build of the interface (`npm ci` and `npm run build`), the migrations and the caches. The database and the files in `/var/lib/mizarel` are not touched.
 
-## Documentazione dei repository
+## Documentation from your repositories
 
-Ogni notte alle 2:30 `deploy/repo-docs.sh` scarica i repository del team in `/var/lib/mizarel/repos` e ne importa la documentazione (Markdown, testo, PDF, Word). L'elenco dei repository, il branch da leggere e l'ambito di Mizarel stanno in `config/mizarel.php`, alla voce `repository_docs`. Se l'elenco è vuoto, lo script non fa niente.
+Every night at 2:30 `deploy/repo-docs.sh` fetches the team's repositories into `/var/lib/mizarel/repos` and imports their documentation (Markdown, text, PDF, Word). The list of repositories, the branch to read and the Mizarel scope are in `config/mizarel.php`, under `repository_docs`. If the list is empty the script does nothing.
 
-Lo script è leggero: ogni repository è un clone parziale (`--filter=blob:none`), quindi scarica la storia dei commit e l'elenco dei file, mai il contenuto del codice. Dei file prende solo quelli di documentazione. In Mizarel questi documenti si leggono e si cercano ma non si modificano: si cambiano nel repository e la notte dopo arrivano da soli. Un file tolto dal repository finisce in archivio. Un file che sembra contenere una password o una chiave non viene importato e compare nel registro.
+The script is light on purpose: every repository is a partial clone (`--filter=blob:none`), so it fetches the history of the commits and the list of files, never the content of the code, and then only the documentation files. In Mizarel these documents can be read and searched but not changed: they are changed in the repository and arrive by themselves the next night. A file removed from the repository goes to the archive. A file that seems to contain a password or a key is not imported and shows up in the log.
 
-Lo script gira come root, che deve poter leggere i repository (per esempio con una chiave di deploy in sola lettura); l'utente web non ne ha bisogno. Registro: `/var/log/mizarel-repo-docs.log`. Il primo giro si può lanciare a mano:
+The script runs as root, which must be able to read the repositories (for example with a read-only deploy key); the web user does not need to. Log: `/var/log/mizarel-repo-docs.log`. The first run can be started by hand:
 
 ```sh
 bash /var/www/mizarel/deploy/repo-docs.sh
 ```
 
-## Backup e ripristino
+## Backup and restore
 
-Ogni notte alle 03:15 `mizarel:backup` copia nello storage S3, nella cartella privata indicata da `MIZAREL_BACKUP_PREFIX`, uno zip con `database.sqlite` e `files/`. Restano le ultime 30 copie.
+Every night at 03:15 `mizarel:backup` copies a zip with `database.sqlite` and `files/` to the S3 storage, in the private folder set by `MIZAREL_BACKUP_PREFIX`. The last 30 copies are kept.
 
-Per ripristinare:
-1. Si scarica lo zip.
-2. `database.sqlite` va in `/var/lib/mizarel/`.
-3. Il contenuto di `files/` va in `/var/lib/mizarel/files/`.
-4. Si lancia `chown -R www-data:www-data /var/lib/mizarel`.
+To restore:
+1. Download the zip.
+2. Put `database.sqlite` in `/var/lib/mizarel/`.
+3. Put the content of `files/` in `/var/lib/mizarel/files/`.
+4. Run `chown -R www-data:www-data /var/lib/mizarel`.

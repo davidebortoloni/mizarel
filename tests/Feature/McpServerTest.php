@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * Mizarel the way the agents use it: they read, they write by themselves
- * (signed «agente (name)»), a reader only reads, and the endpoint needs the key.
+ * (signed «agent (name)»), a reader only reads, and the endpoint needs the key.
  */
 class McpServerTest extends TestCase
 {
@@ -46,25 +46,25 @@ class McpServerTest extends TestCase
 
     public function test_context_search_and_read(): void
     {
-        $this->entry('comune', ['name' => 'ambienti', 'always' => true, 'body' => 'Orione è lo sviluppo, Vega la demo.']);
-        $this->entry('comune');
+        $this->entry('general', ['name' => 'ambienti', 'always' => true, 'body' => 'Orione è lo sviluppo, Vega la demo.']);
+        $this->entry('general');
         $this->entry('media', ['name' => 'ffmpeg', 'description' => 'Dove sta ffmpeg', 'body' => 'Sul server video.']);
 
         MizarelServer::actingAs($this->user())->tool(MemoryContextTool::class)
             ->assertOk()
-            ->assertSee(['Mizarel', 'Orione è lo sviluppo', '- comune/stile-codice: Come si scrive il codice', '- media/ffmpeg: Dove sta ffmpeg', '`media`']);
+            ->assertSee(['# Mizarel, the shared memory of the team', 'Orione è lo sviluppo', '- general/stile-codice: Come si scrive il codice', '- media/ffmpeg: Dove sta ffmpeg', '`media`']);
 
         MizarelServer::actingAs($this->user())->tool(MemorySearchTool::class, ['query' => 'codice'])
-            ->assertOk()->assertSee('comune/stile-codice')->assertDontSee('media/ffmpeg');
+            ->assertOk()->assertSee('general/stile-codice')->assertDontSee('media/ffmpeg');
 
         MizarelServer::actingAs($this->user())->tool(MemorySearchTool::class, ['scope' => 'media'])
-            ->assertOk()->assertSee('media/ffmpeg')->assertDontSee('comune/stile-codice');
+            ->assertOk()->assertSee('media/ffmpeg')->assertDontSee('general/stile-codice');
 
-        MizarelServer::actingAs($this->user())->tool(MemoryReadTool::class, ['address' => 'comune/stile-codice'])
-            ->assertOk()->assertSee(['comune/stile-codice', 'versione 1', 'mai a mano']);
+        MizarelServer::actingAs($this->user())->tool(MemoryReadTool::class, ['address' => 'general/stile-codice'])
+            ->assertOk()->assertSee(['general/stile-codice', 'version 1', 'mai a mano']);
 
-        MizarelServer::actingAs($this->user())->tool(MemoryReadTool::class, ['address' => 'comune/manca'])
-            ->assertHasErrors(['voce inesistente']);
+        MizarelServer::actingAs($this->user())->tool(MemoryReadTool::class, ['address' => 'general/manca'])
+            ->assertHasErrors(['entry not found: general/manca']);
     }
 
     public function test_context_with_a_scope_puts_it_first_and_rejects_an_unknown_one(): void
@@ -73,10 +73,10 @@ class McpServerTest extends TestCase
         $this->entry('backend', ['name' => 'regola-cms', 'always' => true, 'body' => 'Regola del CMS']);
 
         $text = MizarelServer::actingAs($this->user())->tool(MemoryContextTool::class, ['scope' => 'media'])
-            ->assertOk()->assertSee('(quello di questa conversazione)')->assertDontSee('Regola del CMS');
+            ->assertOk()->assertSee('`media`: Il servizio video. **(the one of this conversation)**')->assertDontSee('Regola del CMS');
 
         MizarelServer::actingAs($this->user())->tool(MemoryContextTool::class, ['scope' => 'boh'])
-            ->assertHasErrors(['ambito inesistente']);
+            ->assertHasErrors(['scope not found: boh']);
     }
 
     public function test_writes_are_signed_and_a_stale_version_is_refused(): void
@@ -88,22 +88,22 @@ class McpServerTest extends TestCase
             'type' => 'technical',
             'description' => 'Come si compilano i temi',
             'body' => 'npm run build nel tema.',
-        ])->assertOk()->assertSee('Creata: frontend/build-temi, versione 1');
+        ])->assertOk()->assertSee('Created: frontend/build-temi, version 1.');
 
-        $this->assertSame('agente (Luca Bianchi)', MemoryEntry::query()->value('author'));
+        $this->assertSame('agent (Luca Bianchi)', MemoryEntry::query()->value('author'));
 
         MizarelServer::actingAs($luca)->tool(MemoryWriteTool::class, [
             'address' => 'frontend/build-temi', 'type' => 'technical', 'description' => 'x', 'body' => 'y',
-        ])->assertHasErrors(['esiste già (versione 1)']);
+        ])->assertHasErrors(['the entry frontend/build-temi already exists (version 1)']);
 
         MizarelServer::actingAs($luca)->tool(MemoryAppendTool::class, ['address' => 'frontend/build-temi', 'body' => '16/12/2026: anche per EASE.'])
-            ->assertOk()->assertSee('versione 2');
+            ->assertOk()->assertSee('Appended to frontend/build-temi, now at version 2.');
 
         MizarelServer::actingAs($luca)->tool(MemoryArchiveTool::class, ['address' => 'frontend/build-temi'])
-            ->assertOk()->assertSee('Archiviata');
+            ->assertOk()->assertSee('Archived: frontend/build-temi.');
 
         MizarelServer::actingAs($luca)->tool(MemoryReadTool::class, ['address' => 'frontend/build-temi', 'history' => true])
-            ->assertOk()->assertSee(['ARCHIVIATA', 'Versioni precedenti', '(append)']);
+            ->assertOk()->assertSee(['ARCHIVED on', '=== Previous versions ===', '--- version 1, written by agent (Luca Bianchi)', '(append)']);
     }
 
     public function test_a_reader_does_not_see_the_tools_that_write_and_cannot_call_them(): void
@@ -116,7 +116,7 @@ class McpServerTest extends TestCase
 
         MizarelServer::actingAs($this->user())->tools()->assertRegistered([MemoryWriteTool::class, DocWriteTool::class]);
 
-        MizarelServer::actingAs($reader)->tool(MemoryContextTool::class)->assertOk()->assertSee('sola lettura');
+        MizarelServer::actingAs($reader)->tool(MemoryContextTool::class)->assertOk()->assertSee('who has **read-only** access');
         $this->assertSame(0, MemoryEntry::query()->count());
     }
 
@@ -130,20 +130,20 @@ class McpServerTest extends TestCase
             'title' => 'Consegne Media Gallery',
             'description' => 'Cosa resta da fare sulla Media Gallery',
             'body' => $body,
-        ])->assertOk()->assertSee(['Creato: backend/consegne-media-gallery', '/documenti/backend/consegne-media-gallery']);
+        ])->assertOk()->assertSee(['Created: backend/consegne-media-gallery, version 1.', '/documents/backend/consegne-media-gallery']);
 
         MizarelServer::actingAs($writer)->tool(DocSearchTool::class, ['query' => 'tracciamento'])
-            ->assertOk()->assertSee('backend/consegne-media-gallery (testo, versione 1)');
+            ->assertOk()->assertSee('backend/consegne-media-gallery (text, version 1)');
 
         MizarelServer::actingAs($writer)->tool(DocReadTool::class, ['address' => 'backend/consegne-media-gallery'])
-            ->assertOk()->assertSee(['parte 1 di 7', '# Passaggio di consegne']);
+            ->assertOk()->assertSee(['part 1 of 7', '# Passaggio di consegne']);
 
         MizarelServer::actingAs($writer)->tool(DocReadTool::class, ['address' => 'backend/consegne-media-gallery', 'part' => 8])
-            ->assertHasErrors(['7 parti']);
+            ->assertHasErrors(['the document has 7 parts']);
 
         MizarelServer::actingAs($writer)->tool(DocWriteTool::class, [
             'address' => 'backend/consegne-media-gallery', 'title' => 'Consegne', 'description' => 'x', 'body' => 'nuovo',
-        ])->assertHasErrors(['esiste già (versione 1)']);
+        ])->assertHasErrors(['the document backend/consegne-media-gallery already exists (version 1)']);
     }
 
     public function test_the_endpoint_needs_a_key_with_the_mcp_ability_of_an_active_user(): void
@@ -159,11 +159,11 @@ class McpServerTest extends TestCase
         $this->postJson('/mcp', $initialize, ['Authorization' => "Bearer {$wrong}"])->assertForbidden();
         $this->app['auth']->forgetGuards();
 
-        $key = $user->createToken('agente', [User::MCP_ABILITY])->plainTextToken;
+        $key = $user->createToken('agent', [User::MCP_ABILITY])->plainTextToken;
         $this->postJson('/mcp', $initialize, ['Authorization' => "Bearer {$key}"])
             ->assertOk()
             ->assertJsonPath('result.serverInfo.name', 'Mizarel')
-            ->assertSee('Mizarel, la memoria condivisa del team');
+            ->assertSee('Mizarel, the shared memory of the team');
 
         $user->update(['is_active' => false]);
         $this->app['auth']->forgetGuards();

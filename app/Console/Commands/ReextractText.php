@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Storage;
  * learned a new format. The text is derived from the file, so it is filled in
  * place: no new version, the file did not change.
  */
-#[Signature('mizarel:reextract {--all : rilegge anche i file che hanno già un testo}')]
-#[Description('Estrae di nuovo il testo dei file caricati che non ne hanno')]
+#[Signature('mizarel:reextract {--all : also re-read the files that already have a text}')]
+#[Description('Extracts again the text of uploaded files that have none')]
 class ReextractText extends Command
 {
     public function handle(TextExtractor $extractor): int
@@ -29,7 +29,7 @@ class ReextractText extends Command
             ->when(! $this->option('all'), fn ($q) => $q->where('body', ''))
             ->each(function (Document $document) use ($extractor, $disk, &$done) {
                 if (! $document->file_path || ! $disk->exists($document->file_path)) {
-                    $this->warn("{$document->id}: file mancante");
+                    $this->warn("{$document->id}: file missing");
 
                     return;
                 }
@@ -40,11 +40,11 @@ class ReextractText extends Command
                     $document->timestamps = false;
                     $document->forceFill(['body' => $text])->saveQuietly();
                     $done++;
-                    $this->line("Testo estratto: {$document->file_name}");
+                    $this->line("Text extracted: {$document->file_name}");
                 }
             });
 
-        $this->info("Documenti aggiornati: {$done}.");
+        $this->info("Documents updated: {$done}.");
 
         return self::SUCCESS;
     }

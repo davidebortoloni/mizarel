@@ -1,70 +1,113 @@
-# Mizarel
+<p align="center"><img src="brand/mizarel-simbolo.svg" width="120" alt="Mizarel"></p>
 
-La memoria condivisa di un team di sviluppo e dei suoi agenti AI. Dentro ci sono le regole di lavoro, le decisioni, lo stato dei lavori, i riferimenti e le istruzioni tecniche dei progetti, più i documenti (analisi, specifiche, passaggi di consegne, PDF e Word caricati).
+<h1 align="center">Mizarel</h1>
 
-Gli agenti di ognuno (Claude Code, Cursor o qualunque client MCP) si collegano come server MCP. All'inizio di una conversazione leggono la memoria, e mentre lavorano ci scrivono quello che serve anche ai colleghi. Le persone la consultano e la modificano dalle pagine web. La memoria sta sul server, non dentro uno strumento: chi cambia agente non perde niente.
+<p align="center">The shared memory of your development team and its AI agents.</p>
 
-## Come è fatta
+<p align="center">
+  <a href="https://mizarel.com">mizarel.com</a> ·
+  <a href="#run-it-with-docker">Docker</a> ·
+  <a href="deploy/README.md">Install on a server</a> ·
+  <a href="docs/connecting-agents.md">Connect your agent</a> ·
+  <a href="LICENSE">AGPL-3.0</a>
+</p>
 
-- **Voci**: una per fatto, indicate come `ambito/nome` (per esempio `comune/rilasci`). Gli ambiti sono `comune` per quello che vale ovunque, poi uno per progetto o area di lavoro, con un livello di sottoambiti. Si gestiscono dalla pagina Ambiti.
-- **Documenti**: testi in Markdown oppure file caricati. Dai PDF, dai .docx e dagli .odt si estrae il testo, così gli agenti lo possono leggere e cercare. I CSV si vedono come tabella, il codice colorato.
-- **Versioni**: per modificare una voce o un documento serve la versione letta. Se nel frattempo un collega l'ha cambiata, la modifica viene rifiutata e non si sovrascrive niente. Ogni versione precedente resta nello storico, e le cose si archiviano invece di cancellarsi.
-- **Ruoli**: *admin* fa tutto, compresi utenti e ambiti. *Scrittura* legge e scrive. *Lettura* legge soltanto, e il suo agente non vede nemmeno gli strumenti che scrivono.
-- **Chiavi**: ognuno crea la sua dalla pagina «Collega il tuo agente», dove trova anche le istruzioni per Cursor e Claude Code. Una persona ha una sola chiave: se ne crea una nuova, quella vecchia smette di funzionare. Se un utente viene disattivato, anche le sue chiavi vengono revocate.
-- **Documentazione dei repository**: se si vuole, ogni notte Mizarel legge Markdown, PDF e Word dai repository del team e li mette, in sola lettura, nell'ambito giusto (`config/mizarel.php`, `repository_docs`).
+---
 
-L'interfaccia offre anche: panoramica, ricerca full-text su voci e documenti (SQLite FTS5, accenti ignorati), attività di persone e agenti, indirizzi `ambito/nome` e ticket `#1234` che diventano link, «Cita» e «Citata da», confronto fra le versioni, «Da rivedere» (voci vecchie e possibili doppioni), mappa dei collegamenti, inviti con link al posto delle password, editor con anteprima, consumo stimato di token per persona, tema chiaro e scuro.
+Decisions, procedures, the state of the work, the pitfall someone already ran into: in Mizarel they are written once, and every agent of the team reads them at the start of every conversation.
 
-## Server MCP
+Everyone's agent (Claude Code, Cursor or any MCP client) connects to Mizarel as an MCP server with a personal key. At the start of a conversation it reads the rules and the index of what the team knows; while it works it writes down what colleagues will need too. People read and edit the same memory from a web interface. The memory lives on your server, outside any single tool: whoever switches agent loses nothing.
 
-`POST /mcp` con `Authorization: Bearer <chiave>`. Gli strumenti sono `memory_context`, `memory_search`, `memory_read`, `memory_write`, `memory_append`, `memory_archive`, `scope_save`, `doc_search`, `doc_read`, `doc_write` e `doc_archive`. Le istruzioni che arrivano al collegamento contengono già le voci «da sapere sempre» e l'indice, tenuti leggeri per non consumare troppi token.
+![The home page of Mizarel](docs/screenshots/home.png)
 
-## In locale
+## Why the name
 
-Servono PHP 8.3 o più recente (con `pdo_sqlite`), Composer e Node.
+Mizar, in the handle of the Big Dipper, looks like a single star to the naked eye. Through a telescope it splits in two, and astronomers later found that each of the two is a pair as well: with Alcor next to it, they count six stars held together. A team's memory works the same way: one thing from afar, the people of the team and their agents up close.
+
+## What it does
+
+- **Entries**: one fact per entry, addressed as `scope/name` (for example `general/release-process`). Changing an entry needs the version you read: if a colleague changed it in the meantime the change is refused, so nothing is overwritten. Every previous version stays in the history, and things are archived, never deleted.
+- **Scopes**: `general` for what is true everywhere, then one per project or area, with one level of sub-scopes. Whoever writes manages them, from the Scopes page or through their agent.
+- **Documents**: Markdown texts or uploaded files. Text is extracted from PDF, .docx and .odt files so agents can read and search it; CSV files show as tables, code is highlighted.
+- **Roles**: *admin* does everything, including people and settings. *Writer* reads and writes. *Reader* only reads, and their agent does not even see the tools that write.
+- **Personal keys**: everyone creates their own key on the «Connect your agent» page, which has the steps for Claude Code and Cursor. A new key revokes the old one; deactivating a person revokes their keys.
+- **Languages**: the interface speaks English, Italian, German, French and Spanish, and each person picks their own. The memory is written in one language chosen by an admin, so the search works for everyone; each agent reports what it reads in the language of its person.
+- **Documentation from your repositories** (optional): every night Mizarel reads the Markdown, PDF and Word files of your repositories and keeps them, read-only, in the right scope, with a note on what each document is worth.
+
+The interface also has: an overview, full-text search across entries and documents (SQLite FTS5, accents ignored), the activity of people and agents, `scope/name` addresses and `#1234` tickets that become links, «Cites» and «Cited by», a diff between versions, «To review» (old entries and likely duplicates), a map of the links between entries, invitations by link instead of passwords, an editor with preview, the estimated token use per person, light and dark themes.
+
+![An entry, with its history](docs/screenshots/entry.png)
+
+## The MCP server
+
+`POST /mcp` with `Authorization: Bearer <key>`. The tools are `memory_context`, `memory_search`, `memory_read`, `memory_write`, `memory_append`, `memory_archive`, `scope_save`, `doc_search`, `doc_read`, `doc_write` and `doc_archive`. The instructions an agent receives when it connects already hold the «always know» entries and the index, kept small to save tokens. Details in [docs/connecting-agents.md](docs/connecting-agents.md).
+
+## Run it with Docker
+
+```sh
+git clone https://github.com/davidebortoloni/mizarel.git && cd mizarel
+docker compose up -d
+docker compose exec mizarel php artisan mizarel:user you@example.com "Your Name" --role=admin
+```
+
+Open http://localhost:8080 and sign in with the temporary password the last command prints. Everything Mizarel keeps (the SQLite database, the uploaded files, the application key) is in the `mizarel-data` volume. Settings are environment variables in `docker-compose.yml`; behind HTTPS set `APP_URL` to the public address and `SESSION_SECURE_COOKIE` to `"true"`, and put the address of your reverse proxy in `TRUSTED_PROXIES` (comma separated, or `*` when only the proxy can reach the container), so that rate limits see the real address of each person.
+
+To update: `git pull && docker compose up -d --build`.
+
+## Install on a server
+
+A classic installation with nginx, PHP-FPM and Let's Encrypt is described in [deploy/README.md](deploy/README.md).
+
+## Run it locally (development)
+
+You need PHP 8.3 or newer (with `pdo_sqlite`), Composer and Node 22.
 
 ```sh
 composer install
-npm install && npm run build        # oppure npm run dev mentre si lavora all'interfaccia
+npm install && npm run build        # or npm run dev while working on the interface
 cp .env.example .env && php artisan key:generate
 php artisan migrate
-php artisan mizarel:user nome@example.com "Nome Cognome" --role=admin   # stampa la password temporanea
+php artisan mizarel:user you@example.com "Your Name" --role=admin   # prints the temporary password
 php artisan serve --port=8090
 php artisan test
 ```
 
-Il database è SQLite (`database/database.sqlite`). I file dei documenti stanno in `storage/app/private/documents/`.
+The database is SQLite (`database/database.sqlite`). Uploaded files are in `storage/app/private/documents/`.
 
-## Configurazione
+## Configuration
 
-Oltre alle variabili di Laravel, in `.env`:
+Besides Laravel's own variables, in `.env`:
 
-| Variabile | A cosa serve |
+| Variable | What it does |
 |---|---|
-| `MIZAREL_FILES_ROOT` | Dove stanno i file dei documenti (vuota: `storage/app/private`) |
-| `MIZAREL_TICKET_URL` | Link dei ticket, con `{id}` al posto del numero (per esempio `https://redmine.example.com/issues/{id}`) |
-| `MIZAREL_REPO_REMOTE`, `MIZAREL_REPO_FILE_URL` | Da dove si scaricano i repository e dove si vede un file sul web (vedi `config/mizarel.php`) |
-| `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT`, `MIZAREL_BACKUP_PREFIX` | Backup notturno su uno storage compatibile S3 (AWS S3, Cloudflare R2, DigitalOcean Spaces e simili) |
+| `MIZAREL_FILES_ROOT` | Where uploaded files are kept (empty: `storage/app/private`) |
+| `MIZAREL_TICKET_URL` | Ticket links, with `{id}` in place of the number (for example `https://redmine.example.com/issues/{id}`) |
+| `MIZAREL_REPO_REMOTE`, `MIZAREL_REPO_FILE_URL` | Where repositories are cloned from and where a file is shown on the web (see `config/mizarel.php`) |
+| `MIZAREL_SOURCE_URL` | The link to the source code shown in the interface (point it to your fork if you change Mizarel) |
+| `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT`, `MIZAREL_BACKUP_PREFIX` | Nightly backup to an S3-compatible storage (AWS S3, Cloudflare R2, DigitalOcean Spaces and the like) |
 
-## Sul server
+The language of the memory is chosen by an admin on the People page.
 
-L'installazione su un server Linux con nginx e PHP-FPM, gli aggiornamenti e il backup notturno sono spiegati in [deploy/README.md](deploy/README.md). Per caricare voci e documenti da un file c'è `php artisan mizarel:import`.
+## The code
 
-## Codice
+- `app/Services/Memory/MemoryStore.php`: every rule of the entries.
+- `app/Services/Memory/MemoryContext.php`: the text agents receive when they start.
+- `app/Services/Documents/`: documents, text extraction and the mirror of the repositories.
+- `app/Mcp/`: the MCP server and its tools.
+- `app/Http/Controllers/`: the controllers, which hand the data to the pages through Inertia (`app/Support/Present.php` prepares it).
+- `resources/js/`: the Vue 3 interface, with `pages/`, `components/` and `layouts/AppLayout.vue`. The style is in `resources/css/mizarel.css`.
+- `lang/`: the translations of the interface, keyed by the English text (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-- `app/Services/Memory/MemoryStore.php`: tutte le regole delle voci.
-- `app/Services/Memory/MemoryContext.php`: il testo di avvio per gli agenti.
-- `app/Services/Documents/`: i documenti, l'estrazione del testo e lo specchio dei repository.
-- `app/Mcp/`: il server e gli strumenti MCP.
-- `app/Http/Controllers/`: i controller, che passano i dati alle pagine con Inertia (`app/Support/Present.php` li prepara).
-- `resources/js/`: l'interfaccia in Vue 3, con `pages/` (una per pagina), `components/` e `layouts/AppLayout.vue` (la barra laterale). Lo stile è in `resources/css/mizarel.css`.
+## Contributing
 
-## Licenza
+Bug reports, ideas and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go to [SECURITY.md](SECURITY.md), not to public issues.
+
+## License
 
 Copyright (C) 2026 Davide Bortoloni.
 
-Mizarel è software libero, distribuito con la licenza [GNU Affero General Public License, versione 3](LICENSE) (AGPL-3.0). Puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se lo modifichi e lo offri ad altri come servizio online, devi mettere a disposizione di quegli utenti il codice delle tue modifiche, con la stessa licenza.
+Mizarel is free software, released under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0). You may use it, study it, change it and share it. If you change it and offer it to others as an online service, you must let those users get the source code of your changes, under the same license.
 
-Per usare Mizarel con condizioni diverse da quelle della AGPL è disponibile una licenza commerciale: scrivi all'autore.
+If the AGPL does not fit your company, a commercial license is available: write to the author.
 
-Il nome «Mizarel» e il logo non sono coperti dalla licenza del codice: non si possono usare per prodotti o servizi derivati senza il permesso dell'autore.
+The name «Mizarel» and its logo are not covered by the license of the code: they may not be used for derived products or services without the author's permission.

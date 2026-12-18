@@ -14,9 +14,9 @@ return new class extends Migration
         $now = now();
 
         DB::table('scopes')->insertOrIgnore([
-            'key' => 'comune',
-            'name' => 'Comune',
-            'description' => 'Vale per tutti i progetti: persone, ambienti e server, regole di lavoro.',
+            'key' => 'general',
+            'name' => 'General',
+            'description' => 'True for every project: people, environments and servers, ways of working.',
             'position' => 10,
             'created_at' => $now,
             'updated_at' => $now,

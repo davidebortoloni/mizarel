@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Markdown as the pages show it: rendered with raw HTML escaped, and every
- * address of an existing entry or document (`comune/stile-codice`) turned into a
+ * address of an existing entry or document (`general/code-style`) turned into a
  * link, so entries that cite each other can be followed with a click.
  */
 class Markdown
@@ -77,7 +77,7 @@ class Markdown
 
             // «#2754», but not the «&#039;» of an escaped apostrophe nor an anchor like «x#12».
             if ($ticketUrl !== '') {
-                $part = preg_replace_callback('/(?<![\w&\/#])#(\d{3,6})\b/', fn ($match) => '<a class="ticket" href="'.e(str_replace('{id}', $match[1], $ticketUrl)).'" target="_blank" rel="noopener" title="Apri il ticket">#'.$match[1].'</a>', $part);
+                $part = preg_replace_callback('/(?<![\w&\/#])#(\d{3,6})\b/', fn ($match) => '<a class="ticket" href="'.e(str_replace('{id}', $match[1], $ticketUrl)).'" target="_blank" rel="noopener" title="'.e(__('Open the ticket')).'">#'.$match[1].'</a>', $part);
             }
 
             $parts[$i] = $part;
@@ -88,7 +88,7 @@ class Markdown
 
     private static function pattern(): string
     {
-        $keys = array_map(fn ($key) => preg_quote($key, '/'), Scope::query()->pluck('key')->all() ?: ['comune']);
+        $keys = array_map(fn ($key) => preg_quote($key, '/'), Scope::query()->pluck('key')->all() ?: ['general']);
 
         return '/(?<![\w\/.-])(?:'.implode('|', $keys).')\/[a-z0-9][a-z0-9-]*[a-z0-9](?![\w\/-])/';
     }

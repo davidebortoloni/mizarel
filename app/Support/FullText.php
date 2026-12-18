@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class FullText
 {
-    /** The words of a text as an FTS5 query: «"stile"* AND "codice"*». */
+    /** The words of a text as an FTS5 query: «"code"* AND "style"*». */
     public static function query(string $text): ?string
     {
         preg_match_all('/[\p{L}\p{N}]+/u', mb_strtolower($text), $matches);

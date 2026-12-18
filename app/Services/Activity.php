@@ -82,7 +82,7 @@ class Activity
         ];
     }
 
-    /** «agente (Mario Rossi)» → «Mario Rossi»: the person behind a signature. */
+    /** «agent (Mario Rossi)» → «Mario Rossi»: the person behind a signature. */
     public static function person(string $who): string
     {
         return preg_match('/\(([^)]+)\)\s*$/', $who, $m) ? $m[1] : $who;
@@ -93,7 +93,7 @@ class Activity
         return [
             'at' => $at,
             'who' => $who,
-            'agent' => str_starts_with($who, 'agente'),
+            'agent' => str_starts_with($who, 'agent'),
             'event' => $event,
             'kind' => 'entry',
             'address' => $entry->address(),
@@ -108,7 +108,7 @@ class Activity
         return [
             'at' => $at,
             'who' => $who,
-            'agent' => str_starts_with($who, 'agente'),
+            'agent' => str_starts_with($who, 'agent'),
             'event' => $event,
             'kind' => 'document',
             'address' => $document->address(),

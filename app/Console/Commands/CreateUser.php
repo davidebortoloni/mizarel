@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
  * Makes a user from the terminal: the first admin of a new installation,
  * since nobody can log in yet to make one from the page.
  */
-#[Signature('mizarel:user {email} {name} {--role=admin : admin, writer o reader}')]
-#[Description('Crea un utente di Mizarel e stampa la sua password temporanea')]
+#[Signature('mizarel:user {email} {name} {--role=admin : admin, writer or reader}')]
+#[Description('Creates a Mizarel user and prints their temporary password')]
 class CreateUser extends Command
 {
     public function handle(): int
@@ -21,7 +21,7 @@ class CreateUser extends Command
         $role = (string) $this->option('role');
 
         if (! in_array($role, User::ROLES, true)) {
-            $this->error('Ruolo non valido: '.implode(', ', User::ROLES));
+            $this->error('Invalid role: '.implode(', ', User::ROLES));
 
             return self::FAILURE;
         }
@@ -29,7 +29,7 @@ class CreateUser extends Command
         $email = strtolower(trim((string) $this->argument('email')));
 
         if (User::query()->where('email', $email)->exists()) {
-            $this->error("Esiste già un utente {$email}.");
+            $this->error("A user {$email} already exists.");
 
             return self::FAILURE;
         }
@@ -44,8 +44,8 @@ class CreateUser extends Command
             'is_active' => true,
         ]);
 
-        $this->info("Creato {$email} ({$role}). Password temporanea: {$password}");
-        $this->line('Si cambia da «Il mio account» dopo il primo accesso.');
+        $this->info("Created {$email} ({$role}). Temporary password: {$password}");
+        $this->line('It can be changed from «My account» after the first login.');
 
         return self::SUCCESS;
     }

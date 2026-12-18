@@ -57,8 +57,8 @@ class MeasureMcpUsage
             }
 
             [$tool, $chars] = match ($message['method'] ?? null) {
-                'initialize' => ['(istruzioni)', mb_strlen((string) ($result['instructions'] ?? ''))],
-                'tools/list' => ['(elenco strumenti)', mb_strlen((string) json_encode($result['tools'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))],
+                'initialize' => ['(instructions)', mb_strlen((string) ($result['instructions'] ?? ''))],
+                'tools/list' => ['(tool list)', mb_strlen((string) json_encode($result['tools'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))],
                 'tools/call' => [(string) ($message['params']['name'] ?? '?'), $this->text($result)],
                 default => [null, 0],
             };

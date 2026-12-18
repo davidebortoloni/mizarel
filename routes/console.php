@@ -6,6 +6,6 @@ use Illuminate\Support\Facades\Schedule;
 // On the server the scheduler runs from cron every minute (deploy/cron.d/mizarel).
 Schedule::command('mizarel:backup')
     ->dailyAt('03:15')
-    ->timezone('Europe/Rome')
+    ->timezone(config('mizarel.timezone'))
     ->withoutOverlapping()
     ->when(fn () => filled(config('filesystems.disks.backups.bucket')));

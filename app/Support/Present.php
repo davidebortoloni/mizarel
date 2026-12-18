@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Models as the Vue pages receive them: plain arrays, dates in ISO 8601 (the
- * page says them in Italian), Markdown already rendered and escaped on the
+ * page says them in the user's language), Markdown already rendered and escaped on the
  * server, so the browser never renders raw text as HTML.
  */
 class Present
@@ -27,7 +27,7 @@ class Present
         return [
             'signature' => $signature,
             'name' => Activity::person($signature),
-            'agent' => str_starts_with($signature, 'agente'),
+            'agent' => str_starts_with($signature, 'agent'),
         ];
     }
 

@@ -16,7 +16,19 @@ use Illuminate\Support\Collection;
  */
 class Review
 {
-    private const STOPWORDS = ['che', 'con', 'per', 'del', 'della', 'delle', 'dei', 'degli', 'dal', 'dalla', 'nel', 'nella', 'nei', 'sul', 'sulla', 'una', 'uno', 'gli', 'le', 'lo', 'il', 'la', 'di', 'da', 'in', 'su', 'tra', 'fra', 'come', 'non', 'piu', 'più', 'anche', 'quando', 'dove', 'cosa', 'sono', 'alla', 'alle', 'agli', 'all', 'and', 'the'];
+    /** Words too common to say two entries are alike, in the languages of the interface. */
+    private const STOPWORDS = [
+        // English
+        'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'when', 'where', 'how', 'why', 'are', 'not', 'its', 'our', 'into', 'about', 'after', 'before', 'all', 'can', 'use',
+        // Italian
+        'che', 'con', 'per', 'del', 'della', 'delle', 'dei', 'degli', 'dal', 'dalla', 'nel', 'nella', 'nei', 'sul', 'sulla', 'una', 'uno', 'gli', 'come', 'non', 'piu', 'più', 'anche', 'quando', 'dove', 'cosa', 'sono', 'alla', 'alle', 'agli',
+        // German
+        'der', 'die', 'das', 'und', 'mit', 'für', 'von', 'den', 'dem', 'ein', 'eine', 'nicht', 'wie', 'wenn', 'auf', 'aus', 'bei', 'ist', 'sind',
+        // French
+        'les', 'des', 'une', 'pour', 'avec', 'dans', 'sur', 'par', 'pas', 'qui', 'que', 'est', 'sont', 'comment', 'quand',
+        // Spanish
+        'los', 'las', 'una', 'para', 'con', 'por', 'del', 'que', 'como', 'cuando', 'donde', 'son', 'est',
+    ];
 
     /** The date that counts: the last change or the last confirmation. */
     public static function lastSeen(MemoryEntry $entry): ?Carbon

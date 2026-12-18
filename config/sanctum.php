@@ -37,7 +37,9 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Mizarel: none. /mcp accepts only a personal key. With `web` here a logged-in browser session
+    // would pass `auth:sanctum` with a TransientToken, which has every ability (`mcp` included).
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------

@@ -45,19 +45,33 @@ class RepositoryDocs
         '/\bgh[pousr]_[A-Za-z0-9]{30,}/',
         '/\bxox[baprs]-[A-Za-z0-9-]{10,}/',
         // DB_PASSWORD=…, "api_key": "…", token: …: a name that says secret, then a long value with letters and digits.
-        '/\b\w*(password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)\w*["\']?\s*[:=]\s*["\']?(?![<{$])(?=[A-Za-z0-9\/+_.-]*\d)(?=[A-Za-z0-9\/+_.-]*[A-Za-z])[A-Za-z0-9\/+_.-]{16,}/i',
+        '/\b\w{0,60}?(password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)\w{0,60}["\']?\s*[:=]\s*["\']?(?![<{$])(?=[A-Za-z0-9\/+_.-]*\d)(?=[A-Za-z0-9\/+_.-]*[A-Za-z])[A-Za-z0-9\/+_.-]{16,}/i',
     ];
 
     public function __construct(private readonly DocumentStore $documents) {}
 
-    /** @return array<string, array{scope: string, branch: string, remote: string}> */
+    /**
+     * The repositories to mirror. deploy/repo-docs.sh runs as root with what this
+     * returns, so a name or branch that could be read as an option or a path
+     * (`--upload-pack=…`, `../x`) is left out.
+     *
+     * @return array<string, array{scope: string, branch: string, remote: string}>
+     */
     public function repositories(): array
     {
         $remote = (string) config('mizarel.repository_docs.remote');
 
         return collect(config('mizarel.repository_docs.repositories', []))
             ->map(fn (array $repo, string $name) => [...$repo, 'remote' => sprintf($remote, $name)])
+            ->filter(fn (array $repo, string $name) => self::safeRepository($name, (string) ($repo['branch'] ?? ''), $repo['remote']))
             ->all();
+    }
+
+    public static function safeRepository(string $name, string $branch, string $remote): bool
+    {
+        return preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/', $name) === 1 && ! str_contains($name, '..')
+            && preg_match('/^[A-Za-z0-9][A-Za-z0-9._\/-]{0,199}$/', $branch) === 1 && ! str_contains($branch, '..')
+            && ! str_starts_with($remote, '-') && preg_match('/\s/', $remote) !== 1;
     }
 
     /** Whether a path of a repository is documentation of ours. */
@@ -153,7 +167,8 @@ class RepositoryDocs
     public function looksSecret(string $text): bool
     {
         foreach (self::SECRETS as $pattern) {
-            if (preg_match($pattern, $text)) {
+            // false (a text the regex engine gave up on) counts as a secret: when in doubt, not mirrored.
+            if (preg_match($pattern, $text) !== 0) {
                 return true;
             }
         }
@@ -167,24 +182,24 @@ class RepositoryDocs
      */
     public static function notice(Document $document): string
     {
-        $when = $document->repo_updated_at?->timezone('Europe/Rome')->format('d/m/Y');
-        $where = "Documento dal repository {$document->repo} (branch {$document->repo_branch}), `{$document->repo_path}`".($when ? ", ultima modifica nel repository il {$when}" : '').'.';
+        $when = $document->repo_updated_at?->timezone(config('mizarel.timezone'))->format('Y-m-d');
+        $where = "Document from the repository {$document->repo} (branch {$document->repo_branch}), `{$document->repo_path}`".($when ? ", last changed in the repository on {$when}" : '').'.';
 
         return $where.' '.match ($document->nature) {
-            'analysis' => "È un'analisi o una proposta: dice cosa si voleva fare, non cosa fa il codice. Prima di darlo per fatto, controlla il codice o le voci.",
-            'guide' => 'È una guida: spiega come funziona o come si fa, ma può essere rimasta indietro rispetto al codice; nel dubbio controlla.',
-            'report' => "È un resoconto di un fatto passato (incidente, verifica, misure) alla data indicata: non descrive com'è oggi.",
-            default => 'Non è detto che descriva il codice di oggi: per lo stato delle cose valgono le voci e il codice.',
+            'analysis' => 'This is an analysis or a proposal: it says what was meant to be done, not what the code does. Before taking it as done, check the code or the entries.',
+            'guide' => 'This is a guide: it explains how something works or how to do it, but it may have fallen behind the code; when in doubt, check.',
+            'report' => 'This is a report of a past event (incident, check, measurements) as of the date shown: it does not describe how things are today.',
+            default => 'It may not describe today\'s code: for the current state of things, the entries and the code are what count.',
         };
     }
 
     public static function natureLabel(?string $nature): string
     {
         return match ($nature) {
-            'analysis' => 'Analisi o proposta',
-            'guide' => 'Guida',
-            'report' => 'Resoconto',
-            default => 'Documento',
+            'analysis' => __('Analysis or proposal'),
+            'guide' => __('Guide'),
+            'report' => __('Report'),
+            default => __('Document'),
         };
     }
 
@@ -264,7 +279,7 @@ class RepositoryDocs
                     'scope_id' => $document?->scope_id ?? $scope->id,
                     'slug' => $document?->slug ?? $this->slug($scope, $repo, $path),
                     'title' => $this->title($repo, $path, (string) file_get_contents($file)),
-                    'description' => mb_substr("Dal repository {$repo}: {$path}", 0, 300),
+                    'description' => mb_substr("From the repository {$repo}: {$path}", 0, 300),
                     'repo' => $repo,
                     'repo_path' => $path,
                     'repo_branch' => $branch,
@@ -313,7 +328,7 @@ class RepositoryDocs
         $name = preg_replace('/\.[a-z]+$/i', '', basename($path));
 
         if (strtolower($name) === 'readme') {
-            return mb_substr(trim("README di {$repo} ".(dirname($path) === '.' ? '' : dirname($path))), 0, 200);
+            return mb_substr(trim("README of {$repo} ".(dirname($path) === '.' ? '' : dirname($path))), 0, 200);
         }
 
         return mb_substr(Str::ucfirst(trim(preg_replace('/[-_]+/', ' ', $name))), 0, 200) ?: $name;

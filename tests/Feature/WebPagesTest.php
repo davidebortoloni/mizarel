@@ -24,7 +24,7 @@ class WebPagesTest extends TestCase
 
     public function test_guests_go_to_login_and_a_deactivated_user_cannot_log_in(): void
     {
-        $this->get('/voci')->assertRedirect('/login');
+        $this->get('/entries')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertInertia(fn (Page $page) => $page->component('auth/Login'));
 
         $user = User::factory()->create(['email' => 'a@example.test', 'password' => 'una-password-lunga', 'is_active' => false]);
@@ -32,7 +32,7 @@ class WebPagesTest extends TestCase
         $this->assertGuest();
 
         $user->update(['is_active' => true]);
-        $this->post('/login', ['email' => 'a@example.test', 'password' => 'una-password-lunga'])->assertRedirect('/voci');
+        $this->post('/login', ['email' => 'a@example.test', 'password' => 'una-password-lunga'])->assertRedirect('/entries');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -40,32 +40,32 @@ class WebPagesTest extends TestCase
     {
         $writer = $this->user();
 
-        $this->actingAs($writer)->get('/voci/nuova')->assertOk()->assertInertia(fn (Page $page) => $page->component('memory/Form')->where('entry', null));
-        $this->actingAs($writer)->post('/voci', [
-            'scope' => 'comune', 'name' => 'stile-codice', 'type' => 'rule',
+        $this->actingAs($writer)->get('/entries/new')->assertOk()->assertInertia(fn (Page $page) => $page->component('memory/Form')->where('entry', null));
+        $this->actingAs($writer)->post('/entries', [
+            'scope' => 'general', 'name' => 'stile-codice', 'type' => 'rule',
             'description' => 'Come si scrive il codice', 'body' => "Solo con **./lint.sh**.\n\n<script>alert(1)</script>",
-        ])->assertRedirect('/voci/comune/stile-codice');
+        ])->assertRedirect('/entries/general/stile-codice');
 
-        $this->actingAs($writer)->get('/voci/comune/stile-codice')->assertOk()->assertInertia(fn (Page $page) => $page
+        $this->actingAs($writer)->get('/entries/general/stile-codice')->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('memory/Show')
-            ->where('entry.address', 'comune/stile-codice')
+            ->where('entry.address', 'general/stile-codice')
             ->where('entry.html', fn ($html) => str_contains($html, '<strong>./lint.sh</strong>') && ! str_contains($html, '<script>alert(1)</script>')));
 
-        $this->actingAs($writer)->get('/voci?q=codice')->assertInertia(fn (Page $page) => $page
+        $this->actingAs($writer)->get('/entries?q=codice')->assertInertia(fn (Page $page) => $page
             ->component('memory/Index')
             ->has('entries', 1)
-            ->where('entries.0.address', 'comune/stile-codice'));
+            ->where('entries.0.address', 'general/stile-codice'));
 
         // A stale version goes back to the form with the reason.
-        $this->actingAs($writer)->from('/voci/comune/stile-codice/modifica')->put('/voci/comune/stile-codice', [
-            'scope' => 'comune', 'name' => 'stile-codice', 'type' => 'rule', 'description' => 'x', 'body' => 'y', 'version' => 5,
-        ])->assertRedirect('/voci/comune/stile-codice/modifica')->assertSessionHasErrors('store');
+        $this->actingAs($writer)->from('/entries/general/stile-codice/edit')->put('/entries/general/stile-codice', [
+            'scope' => 'general', 'name' => 'stile-codice', 'type' => 'rule', 'description' => 'x', 'body' => 'y', 'version' => 5,
+        ])->assertRedirect('/entries/general/stile-codice/edit')->assertSessionHasErrors('store');
 
-        $this->actingAs($writer)->put('/voci/comune/stile-codice', [
+        $this->actingAs($writer)->put('/entries/general/stile-codice', [
             'scope' => 'backend', 'name' => 'stile-codice', 'type' => 'rule', 'description' => 'Stile nel backend', 'body' => 'Con ./lint.sh.', 'version' => 1,
-        ])->assertRedirect('/voci/backend/stile-codice');
+        ])->assertRedirect('/entries/backend/stile-codice');
 
-        $this->actingAs($writer)->post('/voci/backend/stile-codice/archivio')->assertRedirect('/voci/backend/stile-codice');
+        $this->actingAs($writer)->post('/entries/backend/stile-codice/archive')->assertRedirect('/entries/backend/stile-codice');
         $this->assertNotNull(MemoryEntry::query()->first()->archived_at);
     }
 
@@ -73,11 +73,11 @@ class WebPagesTest extends TestCase
     {
         $reader = $this->user('reader');
 
-        $this->actingAs($reader)->get('/voci')->assertOk()->assertInertia(fn (Page $page) => $page->where('auth.user.canWrite', false));
-        $this->actingAs($reader)->get('/voci/nuova')->assertForbidden();
-        $this->actingAs($reader)->post('/voci', ['scope' => 'comune'])->assertForbidden();
-        $this->actingAs($reader)->get('/documenti/nuovo')->assertForbidden();
-        $this->actingAs($reader)->get('/admin/utenti')->assertForbidden();
+        $this->actingAs($reader)->get('/entries')->assertOk()->assertInertia(fn (Page $page) => $page->where('auth.user.canWrite', false));
+        $this->actingAs($reader)->get('/entries/new')->assertForbidden();
+        $this->actingAs($reader)->post('/entries', ['scope' => 'general'])->assertForbidden();
+        $this->actingAs($reader)->get('/documents/new')->assertForbidden();
+        $this->actingAs($reader)->get('/admin/users')->assertForbidden();
     }
 
     public function test_a_word_file_is_uploaded_its_text_extracted_and_a_new_version_kept(): void
@@ -85,43 +85,43 @@ class WebPagesTest extends TestCase
         Storage::fake('local');
         $writer = $this->user();
 
-        $this->actingAs($writer)->post('/documenti', [
+        $this->actingAs($writer)->post('/documents', [
             'scope' => 'backend', 'mode' => 'file', 'title' => 'Specifica lock contenuti', 'description' => 'La specifica del lock',
             'file' => $this->docx('Il lock scade dopo 30 minuti.'),
-        ])->assertRedirect('/documenti/backend/specifica-lock-contenuti')->assertSessionHas('status', 'Documento caricato.');
+        ])->assertRedirect('/documents/backend/specifica-lock-contenuti')->assertSessionHas('status', 'Document uploaded.');
 
         $document = Document::query()->first();
         $this->assertSame('Il lock scade dopo 30 minuti.', $document->body);
         Storage::disk('local')->assertExists($document->file_path);
 
         // A new version of a file arrives as multipart POST with the method spoofed, like the Vue form sends it.
-        $this->actingAs($writer)->post('/documenti/backend/specifica-lock-contenuti', [
+        $this->actingAs($writer)->post('/documents/backend/specifica-lock-contenuti', [
             '_method' => 'put', 'title' => 'Specifica lock contenuti', 'description' => 'La specifica del lock', 'version' => 1,
             'file' => $this->docx('Il lock scade dopo 20 minuti.'), 'note' => 'nuova durata',
-        ])->assertRedirect('/documenti/backend/specifica-lock-contenuti');
+        ])->assertRedirect('/documents/backend/specifica-lock-contenuti')->assertSessionHas('status', 'New version saved.');
 
         $this->assertSame(2, $document->refresh()->version);
 
-        $this->actingAs($writer)->get('/documenti/backend/specifica-lock-contenuti')->assertInertia(fn (Page $page) => $page
+        $this->actingAs($writer)->get('/documents/backend/specifica-lock-contenuti')->assertInertia(fn (Page $page) => $page
             ->component('documents/Show')
             ->where('document.body', 'Il lock scade dopo 20 minuti.')
             ->where('document.note', 'nuova durata')
             ->has('versions', 1)
             ->where('versions.0.version', 1));
 
-        $this->actingAs($writer)->get('/documenti/backend/specifica-lock-contenuti/file?version=1')->assertOk()->assertDownload('specifica.docx');
-        $this->actingAs($writer)->get('/documenti?q=20+minuti')->assertInertia(fn (Page $page) => $page->has('documents', 1));
+        $this->actingAs($writer)->get('/documents/backend/specifica-lock-contenuti/file?version=1')->assertOk()->assertDownload('specifica.docx');
+        $this->actingAs($writer)->get('/documents?q=20+minuti')->assertInertia(fn (Page $page) => $page->has('documents', 1));
     }
 
     public function test_a_text_document_is_written(): void
     {
         $writer = $this->user();
 
-        $this->actingAs($writer)->post('/documenti', [
-            'scope' => 'comune', 'mode' => 'text', 'title' => 'Passaggio di consegne', 'description' => 'Cosa resta aperto', 'body' => "# Aperti\n\n- #2754",
-        ])->assertRedirect('/documenti/comune/passaggio-di-consegne');
+        $this->actingAs($writer)->post('/documents', [
+            'scope' => 'general', 'mode' => 'text', 'title' => 'Passaggio di consegne', 'description' => 'Cosa resta aperto', 'body' => "# Aperti\n\n- #2754",
+        ])->assertRedirect('/documents/general/passaggio-di-consegne');
 
-        $this->actingAs($writer)->get('/documenti/comune/passaggio-di-consegne')->assertInertia(fn (Page $page) => $page
+        $this->actingAs($writer)->get('/documents/general/passaggio-di-consegne')->assertInertia(fn (Page $page) => $page
             ->component('documents/Show')
             ->where('document.html', fn ($html) => str_contains($html, '<h1>Aperti</h1>')));
     }
@@ -130,36 +130,36 @@ class WebPagesTest extends TestCase
     {
         $writer = $this->user();
 
-        $this->actingAs($writer)->get('/collega')->assertOk()->assertInertia(fn (Page $page) => $page
+        $this->actingAs($writer)->get('/connect')->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Connect')->where('token', null)->where('existing', null)->where('url', url('/mcp')));
-        $this->actingAs($writer)->post('/collega/chiave')->assertRedirect('/collega');
-        $this->actingAs($writer)->post('/collega/chiave')->assertRedirect('/collega');
+        $this->actingAs($writer)->post('/connect/key')->assertRedirect('/connect');
+        $this->actingAs($writer)->post('/connect/key')->assertRedirect('/connect');
 
         $this->assertSame(1, $writer->tokens()->count());
         $this->assertSame(['mcp'], $writer->tokens()->first()->abilities);
 
-        $this->actingAs($writer)->withSession(['new_token' => '1|abc'])->get('/collega')->assertInertia(fn (Page $page) => $page->where('token', '1|abc'));
+        $this->actingAs($writer)->withSession(['new_token' => '1|abc'])->get('/connect')->assertInertia(fn (Page $page) => $page->where('token', '1|abc'));
     }
 
     public function test_the_admin_adds_a_person_and_deactivating_revokes_the_keys(): void
     {
         $admin = $this->user('admin');
 
-        $this->actingAs($admin)->post('/admin/utenti', ['name' => 'Giulia Verdi', 'email' => 'giulia@example.test', 'role' => 'writer'])
-            ->assertRedirect('/admin/utenti')->assertSessionHas('invite');
+        $this->actingAs($admin)->post('/admin/users', ['name' => 'Giulia Verdi', 'email' => 'giulia@example.test', 'role' => 'writer'])
+            ->assertRedirect('/admin/users')->assertSessionHas('invite');
 
         $giulia = User::query()->where('email', 'giulia@example.test')->first();
-        $giulia->createToken('agente', ['mcp']);
+        $giulia->createToken('agent', ['mcp']);
 
-        $this->actingAs($admin)->put("/admin/utenti/{$giulia->id}", ['role' => 'reader', 'is_active' => 0])->assertRedirect();
+        $this->actingAs($admin)->put("/admin/users/{$giulia->id}", ['role' => 'reader', 'is_active' => 0])->assertRedirect();
         $giulia->refresh();
         $this->assertSame('reader', $giulia->role);
         $this->assertFalse($giulia->is_active);
         $this->assertSame(0, $giulia->tokens()->count());
 
-        $this->actingAs($admin)->put("/admin/utenti/{$admin->id}", ['role' => 'writer', 'is_active' => 1])->assertSessionHasErrors('store');
-        $this->actingAs($admin)->get('/ambiti')->assertInertia(fn (Page $page) => $page->component('Scopes')->where('scopes.1.key', 'backend'));
-        $this->actingAs($admin)->get('/admin/utenti')->assertInertia(fn (Page $page) => $page->component('admin/Users')->has('users', 2));
+        $this->actingAs($admin)->put("/admin/users/{$admin->id}", ['role' => 'writer', 'is_active' => 1])->assertSessionHasErrors('store');
+        $this->actingAs($admin)->get('/scopes')->assertInertia(fn (Page $page) => $page->component('Scopes')->where('scopes.1.key', 'backend'));
+        $this->actingAs($admin)->get('/admin/users')->assertInertia(fn (Page $page) => $page->component('admin/Users')->has('users', 2));
     }
 
     private function docx(string $text): UploadedFile

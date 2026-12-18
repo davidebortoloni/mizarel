@@ -2,6 +2,7 @@
 // Markdown editor: write / preview (rendered by the server, exactly like the pages), Tab indents, Ctrl+S saves.
 import { ref } from 'vue';
 import Icon from './Icon.vue';
+import { t } from '../lib/i18n.js';
 
 const model = defineModel({ type: String, default: '' });
 const emit = defineEmits(['save']);
@@ -17,19 +18,21 @@ function xsrf() {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+const unavailable = () => `<p class="hint">${t('Preview not available.')}</p>`;
+
 async function showPreview() {
     tab.value = 'preview';
-    preview.value = '<p class="hint">Anteprima…</p>';
+    preview.value = `<p class="hint">${t('Preview…')}</p>`;
     try {
-        const response = await fetch('/anteprima', {
+        const response = await fetch('/preview', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf(), Accept: 'text/html' },
             // The field itself: always the latest text, even before the model has caught up.
             body: JSON.stringify({ body: area.value?.value ?? model.value }),
         });
-        preview.value = response.ok ? await response.text() : '<p class="hint">Anteprima non disponibile.</p>';
+        preview.value = response.ok ? await response.text() : unavailable();
     } catch {
-        preview.value = '<p class="hint">Anteprima non disponibile.</p>';
+        preview.value = unavailable();
     }
 }
 
@@ -55,8 +58,8 @@ function keydown(event) {
 <template>
     <div class="card editor-box">
         <div class="editor-tabs">
-            <button type="button" :class="{ on: tab === 'write' }" @click="showWrite"><Icon name="edit" size="sm" /> Scrivi</button>
-            <button type="button" :class="{ on: tab === 'preview' }" @click="showPreview"><Icon name="eye" size="sm" /> Anteprima</button>
+            <button type="button" :class="{ on: tab === 'write' }" @click="showWrite"><Icon name="edit" size="sm" /> {{ t('Write') }}</button>
+            <button type="button" :class="{ on: tab === 'preview' }" @click="showPreview"><Icon name="eye" size="sm" /> {{ t('Preview') }}</button>
             <span class="hint">{{ hint }}</span>
         </div>
         <textarea v-show="tab === 'write'" ref="area" v-model="model" class="editor mono" spellcheck="true" @keydown="keydown"></textarea>

@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/** «Da rivedere»: entries nobody touched for a while, and entries that look like each other. */
+/** «To review»: entries nobody touched for a while, and entries that look like each other. */
 class ReviewController extends Controller
 {
     public function index(Review $review): InertiaResponse
@@ -34,7 +34,7 @@ class ReviewController extends Controller
         return $this->attempt(function () use ($request, $store, $scope, $name) {
             $entry = $store->confirm("{$scope}/{$name}", $store->author(null, $request->user()));
 
-            return back()->with('status', "Confermata: {$entry->address()} è ancora valida.");
+            return back()->with('status', __('Confirmed: :address is still valid.', ['address' => $entry->address()]));
         });
     }
 }

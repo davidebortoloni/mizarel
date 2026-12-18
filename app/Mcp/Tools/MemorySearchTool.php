@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('memory_search')]
-#[Description('Cerca fra le voci di Mizarel (indirizzo, descrizione e testo). Senza testo elenca tutte le voci, anche solo di un ambito. Usalo prima di scrivere, per non creare doppioni.')]
+#[Description('Searches the Mizarel entries (address, description and text). Without text it lists all the entries, optionally of one scope only. Use it before writing, so you do not create duplicates.')]
 #[IsReadOnly]
 class MemorySearchTool extends MizarelTool
 {
@@ -33,20 +33,20 @@ class MemorySearchTool extends MizarelTool
             ]);
 
             if ($entries->isEmpty()) {
-                return Response::text('Nessuna voce trovata.');
+                return Response::text('No entries found.');
             }
 
-            return Response::text($entries->count()." voci:\n".$entries->map(fn (MemoryEntry $entry) => $this->entryLine($entry))->implode("\n"));
+            return Response::text($entries->count()." entries:\n".$entries->map(fn (MemoryEntry $entry) => $this->entryLine($entry))->implode("\n"));
         });
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'query' => $schema->string()->description('Il testo da cercare. Vuoto: tutte le voci.'),
-            'scope' => $schema->string()->description('Solo le voci di questo ambito (per esempio «backend»).'),
-            'type' => $schema->string()->enum(MemoryEntry::TYPES)->description('Solo le voci di questo tipo.'),
-            'archived' => $schema->boolean()->description('true: cerca fra le voci archiviate invece che fra quelle attive.'),
+            'query' => $schema->string()->description('The text to search for. Empty: all the entries.'),
+            'scope' => $schema->string()->description('Only the entries of this scope (for example «backend»).'),
+            'type' => $schema->string()->enum(MemoryEntry::TYPES)->description('Only the entries of this type.'),
+            'archived' => $schema->boolean()->description('true: search the archived entries instead of the active ones.'),
         ];
     }
 }

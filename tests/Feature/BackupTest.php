@@ -45,7 +45,7 @@ class BackupTest extends TestCase
         Storage::disk('local')->put('documents/1/v1-specifica.pdf', 'pdf');
 
         MemoryEntry::query()->create([
-            'scope_id' => Scope::query()->where('key', 'comune')->value('id'),
+            'scope_id' => Scope::query()->where('key', 'general')->value('id'),
             'name' => 'stile-codice', 'type' => 'rule', 'description' => 'Stile', 'body' => 'Solo con ./lint.sh', 'author' => 'Paolo',
         ]);
 
@@ -54,7 +54,7 @@ class BackupTest extends TestCase
         }
 
         $this->artisan('mizarel:backup', ['--keep' => 2])
-            ->expectsOutputToContain('database e 1 file di documenti. Copie vecchie tolte: 2.')
+            ->expectsOutputToContain('database and 1 document files. Old copies removed: 2.')
             ->assertSuccessful();
 
         $files = Storage::disk('backups')->files();

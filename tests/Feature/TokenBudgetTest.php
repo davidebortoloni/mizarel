@@ -31,20 +31,20 @@ class TokenBudgetTest extends TestCase
 
     public function test_with_a_scope_the_other_scopes_are_only_counted(): void
     {
-        $this->entry('comune', 'stile-codice', 'Come si scrive il codice');
+        $this->entry('general', 'stile-codice', 'Come si scrive il codice');
         $this->entry('media', 'ffmpeg', 'Dove sta ffmpeg');
         $this->entry('backend', 'lock', 'Il lock dei contenuti');
         $this->entry('backend', 'regola-cms', 'Regola del CMS', always: true, body: 'Testo della regola del CMS');
 
         MizarelServer::actingAs(User::factory()->create())->tool(MemoryContextTool::class, ['scope' => 'media'])
             ->assertOk()
-            ->assertSee(['- media/ffmpeg: Dove sta ffmpeg', '- comune/stile-codice: Come si scrive il codice', '`backend` 2 voci', 'memory_search'])
+            ->assertSee(['- media/ffmpeg: Dove sta ffmpeg', '- general/stile-codice: Come si scrive il codice', '## Other scopes', 'Outside this scope: `backend` 2 entries', 'memory_search'])
             ->assertDontSee(['backend/lock', 'Testo della regola del CMS']);
     }
 
     public function test_without_a_scope_a_big_memory_stays_within_the_budget(): void
     {
-        $this->entry('comune', 'stile-codice', 'Come si scrive il codice');
+        $this->entry('general', 'stile-codice', 'Come si scrive il codice');
         for ($i = 1; $i <= 150; $i++) {
             $this->entry('backend', "voce-{$i}", str_repeat("Una descrizione abbastanza lunga della voce numero {$i} ", 2));
         }
@@ -52,8 +52,8 @@ class TokenBudgetTest extends TestCase
         $text = app(MemoryContext::class)->build(MemoryContext::DEFAULT_BUDGET);
 
         $this->assertLessThan(MemoryContext::DEFAULT_BUDGET + 500, mb_strlen($text));
-        $this->assertStringContainsString('- comune/stile-codice: Come si scrive il codice', $text);
-        $this->assertStringContainsString('`backend` 150 voci', $text);
+        $this->assertStringContainsString('- general/stile-codice: Come si scrive il codice', $text);
+        $this->assertStringContainsString('In the other scopes: `backend` 150 entries', $text);
     }
 
     public function test_doc_search_says_in_which_part_the_text_is(): void
@@ -67,14 +67,14 @@ class TokenBudgetTest extends TestCase
 
         MizarelServer::actingAs(User::factory()->create())->tool(DocSearchTool::class, ['query' => 'timeout'])
             ->assertOk()
-            ->assertSee(['backend/manuale', 'trovato (parte 3 di 3)', 'il timeout del lock']);
+            ->assertSee(['backend/manuale', 'found (part 3 of 3)', 'il timeout del lock']);
     }
 
     public function test_the_text_given_to_the_agents_is_measured_and_shown_in_activity(): void
     {
-        $this->entry('comune', 'stile-codice', 'Come si scrive il codice');
+        $this->entry('general', 'stile-codice', 'Come si scrive il codice');
         $user = User::factory()->create(['name' => 'Luca Bianchi']);
-        $key = $user->createToken('agente', [User::MCP_ABILITY])->plainTextToken;
+        $key = $user->createToken('agent', [User::MCP_ABILITY])->plainTextToken;
         $headers = ['Authorization' => "Bearer {$key}"];
 
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
@@ -82,14 +82,14 @@ class TokenBudgetTest extends TestCase
         ]], $headers)->assertOk();
 
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => [
-            'name' => 'memory_context', 'arguments' => ['scope' => 'comune'],
+            'name' => 'memory_context', 'arguments' => ['scope' => 'general'],
         ]], $headers)->assertOk();
 
         $rows = DB::table('mcp_usage')->where('user_id', $user->id)->pluck('chars', 'tool');
-        $this->assertGreaterThan(500, $rows['(istruzioni)']);
+        $this->assertGreaterThan(500, $rows['(instructions)']);
         $this->assertGreaterThan(500, $rows['memory_context']);
 
-        $this->actingAs($user)->get('/attivita')->assertInertia(fn (Page $page) => $page
+        $this->actingAs($user)->get('/activity')->assertInertia(fn (Page $page) => $page
             ->where('usage.calls', 2)
             ->where('usage.people.0.name', 'Luca Bianchi')
             ->where('usage.people.0.tokens', fn (int $tokens) => $tokens > 300));

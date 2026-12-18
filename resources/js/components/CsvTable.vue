@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 import { number } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 
 const props = defineProps({ url: { type: String, required: true } });
 
@@ -96,12 +97,14 @@ const summary = computed(() => {
     if (!d) return '';
     if (words.value.length) {
         return d.matched === 0
-            ? `Nessuna riga su ${number(d.total)}`
-            : `${number(d.matched)} ${d.matched === 1 ? 'riga' : 'righe'} su ${number(d.total)}`;
+            ? t('No rows out of :total', { total: number(d.total) })
+            : d.matched === 1
+                ? t(':count row out of :total', { count: number(d.matched), total: number(d.total) })
+                : t(':count rows out of :total', { count: number(d.matched), total: number(d.total) });
     }
     const from = (d.page - 1) * d.perPage + 1;
     const to = Math.min(d.page * d.perPage, d.matched);
-    return d.total === 0 ? 'Nessuna riga' : `Righe ${number(from)}–${number(to)} di ${number(d.total)}`;
+    return d.total === 0 ? t('No rows') : t('Rows :from–:to of :total', { from: number(from), to: number(to), total: number(d.total) });
 });
 </script>
 
@@ -110,18 +113,18 @@ const summary = computed(() => {
         <div class="csv-tools">
             <label class="csv-filter">
                 <Icon name="search" size="sm" />
-                <input v-model="filter" type="search" placeholder="Filtra le righe…" aria-label="Filtra le righe" />
+                <input v-model="filter" type="search" :placeholder="t('Filter the rows…')" :aria-label="t('Filter the rows')" />
             </label>
             <span class="csv-summary">{{ summary }}</span>
             <div v-if="data && data.pages > 1" class="csv-pager">
-                <button type="button" class="btn sm" :disabled="page <= 1" title="Pagina precedente" @click="go(page - 1)"><Icon name="chevron" size="sm" class="flip" /></button>
+                <button type="button" class="btn sm" :disabled="page <= 1" :title="t('Previous page')" @click="go(page - 1)"><Icon name="chevron" size="sm" class="flip" /></button>
                 <span>{{ number(page) }} / {{ number(data.pages) }}</span>
-                <button type="button" class="btn sm" :disabled="page >= data.pages" title="Pagina successiva" @click="go(page + 1)"><Icon name="chevron" size="sm" /></button>
+                <button type="button" class="btn sm" :disabled="page >= data.pages" :title="t('Next page')" @click="go(page + 1)"><Icon name="chevron" size="sm" /></button>
             </div>
         </div>
 
-        <div v-if="failed" class="csv-empty">Non sono riuscito a leggere le righe. <button type="button" class="btn sm" @click="load">Riprova</button></div>
-        <div v-else-if="!data" class="csv-empty">Carico le righe…</div>
+        <div v-if="failed" class="csv-empty">{{ t("I couldn't read the rows.") }} <button type="button" class="btn sm" @click="load">{{ t('Try again') }}</button></div>
+        <div v-else-if="!data" class="csv-empty">{{ t('Loading the rows…') }}</div>
         <div v-else ref="scroller" :class="['csv-wrap', { loading }]">
             <table class="csv-table">
                 <thead>
@@ -139,7 +142,7 @@ const summary = computed(() => {
                     </tr>
                 </tbody>
             </table>
-            <div v-if="!data.rows.length" class="csv-empty">Nessuna riga contiene «{{ filter.trim() }}».</div>
+            <div v-if="!data.rows.length" class="csv-empty">{{ t('No row contains «:text».', { text: filter.trim() }) }}</div>
         </div>
     </div>
 </template>

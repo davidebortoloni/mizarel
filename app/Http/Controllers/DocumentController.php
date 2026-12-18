@@ -22,6 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
 /** The pages of the documents: list, a document with its versions, writing and uploading. */
 class DocumentController extends Controller
 {
+    /** For files served from Mizarel's origin: no scripts, no plugins, no requests, a unique origin. */
+    private const SANDBOX = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
+
     public function __construct(
         private readonly DocumentStore $documents,
         private readonly MemoryStore $memory,
@@ -57,7 +60,7 @@ class DocumentController extends Controller
         return Inertia::render('documents/Show', [
             'document' => Present::documentFull($document),
             'versions' => $document->versions()->get()->map(fn (DocumentVersion $version) => Present::documentVersion($document, $version))->values(),
-            'citedBy' => MemoryEntry::query()->active()->with('scope')->where('body', 'like', $needle)->get()
+            'citedBy' => MemoryEntry::query()->active()->with('scope')->whereRaw("body like ? escape '\\'", [$needle])->get()
                 ->map(fn ($entry) => ['address' => $entry->address(), 'title' => $entry->description, 'kind' => 'entry', 'url' => route('memory.show', [$entry->scope->key, $entry->name])])
                 ->values(),
         ]);
@@ -90,7 +93,7 @@ class DocumentController extends Controller
             $slug = trim((string) ($data['slug'] ?? '')) !== '' ? strtolower(trim($data['slug'])) : $this->documents->freeSlug($data['scope'], $data['title']);
 
             if (Document::query()->where('scope_id', $this->memory->scope($data['scope'])->id)->where('slug', $slug)->exists()) {
-                return back()->withInput()->withErrors(['slug' => 'Esiste già un documento con questo indirizzo.']);
+                return back()->withInput()->withErrors(['slug' => __('A document with this address already exists.')]);
             }
 
             $fields = ['address' => "{$data['scope']}/{$slug}", 'title' => $data['title'], 'description' => $data['description'], 'note' => $data['note'] ?? null];
@@ -98,10 +101,10 @@ class DocumentController extends Controller
 
             if ($data['mode'] === 'file') {
                 $result = $this->documents->saveFile($fields, $request->file('file'), $author, $request->user());
-                $status = $result['extracted'] ? 'Documento caricato.' : 'Documento caricato, ma da questo file non è stato possibile estrarre il testo: gli agenti vedranno solo titolo e descrizione.';
+                $status = $result['extracted'] ? __('Document uploaded.') : __('Document uploaded, but no text could be extracted from this file: agents will only see the title and description.');
             } else {
                 $result = $this->documents->saveText([...$fields, 'body' => $data['body']], $author, $request->user());
-                $status = 'Documento creato.';
+                $status = __('Document created.');
             }
 
             return redirect()->route('documents.show', [$result['document']->scope->key, $result['document']->slug])->with('status', $status);
@@ -114,7 +117,9 @@ class DocumentController extends Controller
 
         // A document of a repository is changed there.
         if ($document->fromRepository()) {
-            return Inertia::location($document->repoUrl());
+            $url = $document->repoUrl();
+
+            return $url ? Inertia::location($url) : redirect()->route('documents.show', [$scope, $slug]);
         }
 
         return Inertia::render('documents/Form', [
@@ -145,7 +150,7 @@ class DocumentController extends Controller
 
             if ($document->kind === 'file') {
                 if (! $request->hasFile('file')) {
-                    return back()->withInput()->withErrors(['file' => 'Scegli il file della nuova versione.']);
+                    return back()->withInput()->withErrors(['file' => __('Choose the file for the new version.')]);
                 }
 
                 $this->documents->saveFile($fields, $request->file('file'), $author, $request->user());
@@ -153,7 +158,7 @@ class DocumentController extends Controller
                 $this->documents->saveText([...$fields, 'body' => $data['body']], $author, $request->user());
             }
 
-            return redirect()->route('documents.show', [$scope, $slug])->with('status', 'Nuova versione salvata.');
+            return redirect()->route('documents.show', [$scope, $slug])->with('status', __('New version saved.'));
         });
     }
 
@@ -168,7 +173,11 @@ class DocumentController extends Controller
 
         abort_if($source->file_path === null || ! Storage::disk(DocumentStore::DISK)->exists($source->file_path), 404);
 
-        return Storage::disk(DocumentStore::DISK)->download($source->file_path, $source->file_name);
+        // Always a download, and even if a browser showed it, it could not run anything in Mizarel's origin.
+        return Storage::disk(DocumentStore::DISK)->download($source->file_path, $source->file_name, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => self::SANDBOX,
+        ]);
     }
 
     /**
@@ -183,10 +192,13 @@ class DocumentController extends Controller
 
         abort_if($mime === null || $document->file_path === null || ! Storage::disk(DocumentStore::DISK)->exists($document->file_path), 404);
 
+        // Pictures also get the sandbox policy; a PDF cannot (browsers refuse to open their PDF
+        // viewer in a sandboxed document), it is left to the viewer, which runs apart from the page.
         return Storage::disk(DocumentStore::DISK)->response($document->file_path, $document->file_name, [
             'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=86400',
+            ...($mime === 'application/pdf' ? [] : ['Content-Security-Policy' => self::SANDBOX]),
         ], 'inline');
     }
 
@@ -204,7 +216,7 @@ class DocumentController extends Controller
         $document->timestamps = false;
         $document->forceFill(['nature' => $data['nature'] ?? null, 'nature_locked' => true])->save();
 
-        return back()->with('status', 'Tipo del documento salvato: '.RepositoryDocs::natureLabel($document->nature).'.');
+        return back()->with('status', __('Document type saved: :type.', ['type' => RepositoryDocs::natureLabel($document->nature)]));
     }
 
     /** A page of rows of a CSV or TSV, filtered over the whole file: the table view of the document page. */
@@ -228,7 +240,7 @@ class DocumentController extends Controller
         return $this->attempt(function () use ($request, $scope, $slug, $restore) {
             $this->documents->setArchived("{$scope}/{$slug}", ! $restore, $this->memory->author(null, $request->user()), $request->user());
 
-            return redirect()->route('documents.show', [$scope, $slug])->with('status', $restore ? 'Documento ripristinato.' : 'Documento archiviato.');
+            return redirect()->route('documents.show', [$scope, $slug])->with('status', $restore ? __('Document restored.') : __('Document archived.'));
         });
     }
 }

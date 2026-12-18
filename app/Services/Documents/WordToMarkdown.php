@@ -31,6 +31,9 @@ class WordToMarkdown
 
     private const OFFICE = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 
+    /** A part bigger than this once unzipped is not read: a small zip can unpack to gigabytes. */
+    public const MAX_PART_BYTES = 20 * 1024 * 1024;
+
     /** @var array<string, int> docx style id => heading level */
     private array $headingStyles = [];
 
@@ -559,7 +562,9 @@ class WordToMarkdown
 
         $parts = [];
         foreach ($entries as $entry) {
-            $xml = $zip->getFromName($entry);
+            // At most one byte past the limit is unpacked, whatever size the zip declares.
+            $xml = $zip->getFromName($entry, self::MAX_PART_BYTES + 1);
+            $xml = $xml !== false && strlen($xml) <= self::MAX_PART_BYTES ? $xml : false;
             if ($xml !== false) {
                 $parts[$entry] = $xml;
             }
@@ -571,7 +576,9 @@ class WordToMarkdown
 
     private function dom(?string $xml): ?DOMDocument
     {
-        if ($xml === null || $xml === '') {
+        // Word and LibreOffice never write a DTD: one is refused, so its entities cannot expand
+        // (LIBXML_PARSEHUGE lifts libxml's limit on that) into gigabytes of text.
+        if ($xml === null || $xml === '' || stripos($xml, '<!DOCTYPE') !== false) {
             return null;
         }
 

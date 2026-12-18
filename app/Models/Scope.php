@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A group of entries and documents: the shared one (`comune`), a project, or
+ * A group of entries and documents: the shared one (`general`), a project, or
  * a sub-scope of a project (one level only: `platform` → `importer`). A parent
  * holds what is true for all its sub-scopes, and its lists show theirs too.
  */
 class Scope extends Model
 {
-    public const SHARED = 'comune';
+    public const SHARED = 'general';
 
     protected $fillable = ['parent_id', 'key', 'name', 'description', 'position'];
 

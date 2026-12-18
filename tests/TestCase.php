@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** The scopes of an example team, next to `comune` that every install has. */
+    /** The scopes of an example team, next to `general` that every install has. */
     private const EXAMPLE_SCOPES = [
         ['backend', 'Backend', 'Il backend e le sue API.', 20],
         ['media', 'Media', 'Il servizio video.', 30],

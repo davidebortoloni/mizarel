@@ -9,7 +9,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('memory_archive')]
-#[Description('Archivia una voce superata di Mizarel (non si cancella: resta consultabile e si può ripristinare). Con restore=true la ripristina.')]
+#[Description('Archives an outdated Mizarel entry (it is not deleted: it can still be consulted and can be restored). With restore=true it restores it.')]
 class MemoryArchiveTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -26,18 +26,18 @@ class MemoryArchiveTool extends MizarelTool
             $result = $this->store->setArchived($validated['address'], ! $restore, $this->author($request->user()), $request->user());
 
             if (! $result['changed']) {
-                return Response::text($restore ? 'La voce era già attiva.' : 'La voce era già archiviata.');
+                return Response::text($restore ? 'The entry was already active.' : 'The entry was already archived.');
             }
 
-            return Response::text(($restore ? 'Ripristinata: ' : 'Archiviata: ').$result['entry']->address().'.');
+            return Response::text(($restore ? 'Restored: ' : 'Archived: ').$result['entry']->address().'.');
         });
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('L\'indirizzo della voce, ambito/nome.')->required(),
-            'restore' => $schema->boolean()->description('true per ripristinare una voce archiviata.'),
+            'address' => $schema->string()->description('The address of the entry, scope/name.')->required(),
+            'restore' => $schema->boolean()->description('true to restore an archived entry.'),
         ];
     }
 }

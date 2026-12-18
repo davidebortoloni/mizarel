@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\MemoryEntry;
 use App\Models\Scope;
 use App\Services\Memory\Review;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
@@ -23,6 +24,8 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $locale = app()->getLocale();
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -31,10 +34,17 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role,
+                    'locale' => $user->locale,
                     'canWrite' => $user->canWrite(),
                     'isAdmin' => $user->isAdmin(),
                 ] : null,
             ],
+            // The interface language and its translations, keyed by the English text (resources/js/lib/i18n.js).
+            'locale' => $locale,
+            'locales' => Locales::SUPPORTED,
+            // An object also when empty (English), never a JSON list.
+            'translations' => fn () => (object) Locales::translations($locale),
+            'sourceUrl' => config('mizarel.source_url'),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],

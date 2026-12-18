@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 class McpUsage
 {
-    /** Italian text with the tokenizers of Claude and GPT: about 3,5 characters per token. */
-    public const CHARS_PER_TOKEN = 3.5;
+    /** English text with the tokenizers of Claude and GPT: about 4 characters per token. */
+    public const CHARS_PER_TOKEN = 4.0;
 
     public function record(User $user, string $tool, int $chars): void
     {

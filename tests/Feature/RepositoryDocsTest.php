@@ -170,18 +170,18 @@ class RepositoryDocsTest extends TestCase
 
         MizarelServer::actingAs($writer)->tool(DocReadTool::class, ['address' => 'backend/backend-docs-analisi-autosave'])
             ->assertOk()
-            ->assertSee(["⚠ Documento dal repository backend (branch dev), `docs/analisi-autosave.md`, ultima modifica nel repository il 14/10/2026. È un'analisi o una proposta", 'Proponiamo di salvare']);
+            ->assertSee(['⚠ Document from the repository backend (branch dev), `docs/analisi-autosave.md`, last changed in the repository on 2026-10-14. This is an analysis or a proposal', 'in the repository: https://git.example.com/acme/backend/src/dev/docs/analisi-autosave.md', 'Proponiamo di salvare']);
 
         MizarelServer::actingAs($writer)->tool(DocSearchTool::class, ['query' => 'autosave'])
-            ->assertOk()->assertSee('(dal repository backend, analisi o proposta, 14/10/2026)');
+            ->assertOk()->assertSee('backend/backend-docs-analisi-autosave (from the repository backend, analysis or proposal, 2026-10-14)');
 
         MizarelServer::actingAs($writer)->tool(DocWriteTool::class, [
             'address' => 'backend/backend-docs-analisi-autosave', 'title' => 'x', 'description' => 'x', 'body' => 'x', 'version' => 1,
-        ])->assertHasErrors(['viene dal repository backend e si modifica lì']);
+        ])->assertHasErrors(['comes from the repository backend and is changed there']);
 
         MizarelServer::actingAs($writer)->tool(MemoryContextTool::class, ['scope' => 'backend'])
             ->assertOk()
-            ->assertSee(['## Documenti dai repository', '1 documenti presi ogni notte', 'valgono le voci'])
+            ->assertSee(['## Documents from the repositories', "1 documents taken every night from the team's repositories (`backend` 1)", 'They are changed in the repository, not here.'])
             ->assertDontSee('backend/backend-docs-analisi-autosave');
     }
 
@@ -191,12 +191,12 @@ class RepositoryDocsTest extends TestCase
         $this->import();
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin)->get('/documenti/backend/backend-docs-varie')->assertInertia(fn (Page $page) => $page
+        $this->actingAs($admin)->get('/documents/backend/backend-docs-varie')->assertInertia(fn (Page $page) => $page
             ->where('document.repo.name', 'backend')
-            ->where('document.repo.natureLabel', 'Documento')
+            ->where('document.repo.natureLabel', 'Document')
             ->where('document.repo.url', 'https://git.example.com/acme/backend/src/dev/docs/varie.md'));
 
-        $this->actingAs($admin)->post('/documenti/backend/backend-docs-varie/natura', ['nature' => 'analysis'])->assertRedirect();
+        $this->actingAs($admin)->post('/documents/backend/backend-docs-varie/nature', ['nature' => 'analysis'])->assertRedirect();
         $this->assertSame('analysis', Document::query()->value('nature'));
 
         // The nightly mirror keeps what the admin chose.
@@ -204,9 +204,9 @@ class RepositoryDocsTest extends TestCase
         $this->import();
         $this->assertSame('analysis', Document::query()->value('nature'));
 
-        $this->actingAs($admin)->get('/documenti/backend/backend-docs-varie/modifica')
+        $this->actingAs($admin)->get('/documents/backend/backend-docs-varie/edit')
             ->assertRedirect('https://git.example.com/acme/backend/src/dev/docs/varie.md');
-        $this->actingAs(User::factory()->create(['role' => 'writer']))->post('/documenti/backend/backend-docs-varie/natura', ['nature' => 'guide'])->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'writer']))->post('/documents/backend/backend-docs-varie/nature', ['nature' => 'guide'])->assertForbidden();
     }
 
     public function test_the_command_lists_the_repositories_for_the_script(): void

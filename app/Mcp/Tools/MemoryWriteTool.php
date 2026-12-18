@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('memory_write')]
-#[Description('Crea una voce in Mizarel, oppure sostituisce per intero una voce che esiste (in quel caso serve la versione letta con memory_read, così non si cancella il lavoro di un collega). Testo in Markdown. Per aggiungere qualcosa a una voce esistente senza riscriverla usa memory_append.')]
+#[Description('Creates an entry in Mizarel, or replaces an existing entry in full (in that case it needs the version read with memory_read, so a colleague\'s work is not wiped out). Text in Markdown. To add something to an existing entry without rewriting it, use memory_append.')]
 class MemoryWriteTool extends MizarelTool
 {
     protected const WRITES = true;
@@ -28,17 +28,17 @@ class MemoryWriteTool extends MizarelTool
             );
 
             $entry = $result['entry'];
-            $what = $result['created'] ? 'Creata' : ($result['changed'] ? 'Aggiornata' : 'Nessuna modifica (il testo era identico)');
-            $text = "{$what}: {$entry->address()}, versione {$entry->version}.";
+            $what = $result['created'] ? 'Created' : ($result['changed'] ? 'Updated' : 'No changes (the text was identical)');
+            $text = "{$what}: {$entry->address()}, version {$entry->version}.";
 
             // A new entry that looks like existing ones: say so, so the agent can combine them now.
             if ($result['created']) {
                 $similar = app(Review::class)->similarTo($entry->name, $entry->description, $entry->id, scopeId: $entry->scope_id)->take(3);
 
                 if ($similar->isNotEmpty()) {
-                    $text .= "\n\nAttenzione, ci sono voci che sembrano parlare della stessa cosa:\n"
+                    $text .= "\n\nCareful, there are entries that seem to be about the same thing:\n"
                         .$similar->map(fn ($row) => "- {$row['entry']->address()}: {$row['entry']->description}")->implode("\n")
-                        ."\nLeggile: se è un doppione, porta il contenuto nella voce esistente (memory_write con la sua versione o memory_append) e archivia questa (memory_archive).";
+                        ."\nRead them: if this is a duplicate, move the content into the existing entry (memory_write with its version, or memory_append) and archive this one (memory_archive).";
                 }
             }
 
@@ -49,13 +49,13 @@ class MemoryWriteTool extends MizarelTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'address' => $schema->string()->description('Ambito/nome della voce: il nome in minuscole, cifre e trattini, che dica di cosa parla (es. «media/diagnosi-video-vuoti»). Ambito «comune» se vale per tutti i progetti.')->required(),
-            'type' => $schema->string()->enum(MemoryEntry::TYPES)->description('rule: come si lavora, correzioni con il perché; project: decisioni e stato; reference: dove trovare cose fuori; technical: istruzioni tecniche; user: chi sono le persone.')->required(),
-            'description' => $schema->string()->description('Una riga che dice di cosa parla la voce: finisce nell\'indice.')->required(),
-            'body' => $schema->string()->description('Il testo intero della voce, in Markdown.')->required(),
-            'version' => $schema->integer()->description('Solo per sostituire una voce che esiste: la versione letta con memory_read.'),
-            'always' => $schema->boolean()->description('true solo per le poche regole che ogni conversazione deve avere davanti dall\'inizio.'),
-            'move_to' => $schema->string()->description('Solo per spostare o rinominare una voce che esiste: il nuovo indirizzo ambito/nome.'),
+            'address' => $schema->string()->description('Scope/name of the entry: the name in lowercase letters, digits and hyphens, saying what it is about (e.g. «media/empty-video-diagnosis»). Scope «general» if it applies to all projects.')->required(),
+            'type' => $schema->string()->enum(MemoryEntry::TYPES)->description('rule: how we work, corrections with the reason why; project: decisions and state; reference: where to find things outside; technical: technical instructions; user: who the people are.')->required(),
+            'description' => $schema->string()->description('One line saying what the entry is about: it goes into the index.')->required(),
+            'body' => $schema->string()->description('The whole text of the entry, in Markdown.')->required(),
+            'version' => $schema->integer()->description('Only to replace an existing entry: the version read with memory_read.'),
+            'always' => $schema->boolean()->description('true only for the few rules every conversation must have in front of it from the start.'),
+            'move_to' => $schema->string()->description('Only to move or rename an existing entry: the new scope/name address.'),
         ];
     }
 }

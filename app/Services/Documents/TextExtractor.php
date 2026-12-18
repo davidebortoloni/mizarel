@@ -56,7 +56,9 @@ class TextExtractor
             return null;
         }
 
-        $xml = $zip->getFromName($entry);
+        // At most one byte past the limit is unpacked, whatever size the zip declares.
+        $xml = $zip->getFromName($entry, WordToMarkdown::MAX_PART_BYTES + 1);
+        $xml = $xml !== false && strlen($xml) <= WordToMarkdown::MAX_PART_BYTES ? $xml : false;
         $zip->close();
 
         if ($xml === false) {

@@ -1,0 +1,19 @@
+// The site mizarel.com on Cloudflare Workers (static assets + website/worker.js).
+//   node website/build.mjs && npx wrangler deploy --config website/wrangler.jsonc
+{
+    "name": "mizarel-site",
+    "main": "worker.js",
+    "compatibility_date": "2026-12-01",
+    "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        // The worker sees every request: the redirects of mizarel.it and www.* hold for every path.
+        "run_worker_first": true
+    },
+    "routes": [
+        { "pattern": "mizarel.com", "custom_domain": true },
+        { "pattern": "www.mizarel.com", "custom_domain": true },
+        { "pattern": "mizarel.it", "custom_domain": true },
+        { "pattern": "www.mizarel.it", "custom_domain": true }
+    ]
+}

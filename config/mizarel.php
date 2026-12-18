@@ -2,6 +2,13 @@
 
 return [
 
+    // The time zone of the dates written for agents and of the nightly jobs (backup, mirror).
+    'timezone' => env('MIZAREL_TIMEZONE', 'UTC'),
+
+    // Where the source code of this installation can be read. The AGPL asks whoever offers Mizarel
+    // to its users over a network, modified, to let them get the code: point this to your fork.
+    'source_url' => env('MIZAREL_SOURCE_URL', 'https://github.com/davidebortoloni/mizarel'),
+
     // Where «#2754» in an entry points to: a link with {id} in place of the number, for example
     // https://redmine.example.com/issues/{id} or https://github.com/acme/app/issues/{id}. Empty: no links.
     'ticket_url' => env('MIZAREL_TICKET_URL', ''),

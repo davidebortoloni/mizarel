@@ -12,10 +12,10 @@ cd "$APP"
 # Composer asks for confirmation when it runs as root: answer it here.
 export COMPOSER_ALLOW_SUPERUSER=1
 
-# The code belongs to the web user and git runs as root: git refuses such a
-# repository unless told it is safe. Said here, for this folder and these
-# commands only, without touching the global git configuration of the server.
-git_app() { git -c safe.directory="$APP" "$@"; }
+# Installs from before the code belonged to root have it owned by the web user, and git
+# refuses such a repository unless told it is safe: said here, for this folder and these
+# commands only. No hooks: root never runs a script it finds in .git.
+git_app() { git -c safe.directory="$APP" -c core.hooksPath=/dev/null "$@"; }
 
 git_app pull --ff-only
 composer install --no-dev --optimize-autoloader --no-interaction
@@ -24,7 +24,12 @@ composer install --no-dev --optimize-autoloader --no-interaction
 npm ci --no-audit --no-fund
 npm run build
 
-chown -R "$WEB_USER":"$WEB_USER" "$APP"
+# The code belongs to root and the web user writes only where Laravel writes. Root runs scripts of
+# this folder (this one, and deploy/repo-docs.sh every night): if the web user could change them,
+# whoever took over the web user would become root.
+chown -R root:root "$APP"
+chown -R "$WEB_USER":"$WEB_USER" "$APP/storage" "$APP/bootstrap/cache"
+if [ -f "$APP/.env" ]; then chown root:"$WEB_USER" "$APP/.env" && chmod 640 "$APP/.env"; fi
 
 as_web() { runuser -u "$WEB_USER" -- "$@"; }
 as_web php artisan migrate --force
@@ -32,4 +37,4 @@ as_web php artisan config:cache
 as_web php artisan route:cache
 as_web php artisan view:cache
 
-echo "Mizarel aggiornato a $(git_app log --oneline -1)"
+echo "Mizarel updated to $(git_app log --oneline -1)"

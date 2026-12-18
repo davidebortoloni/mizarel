@@ -22,8 +22,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 abstract class MizarelTool extends Tool
 {
-    /** How the agents sign what they write: «agente (Mario Rossi)». */
-    protected const AUTHOR_LABEL = 'agente';
+    /** How the agents sign what they write: «agent (Mario Rossi)». */
+    protected const AUTHOR_LABEL = 'agent';
 
     protected const WRITES = false;
 
@@ -46,7 +46,7 @@ abstract class MizarelTool extends Tool
             $user = auth()->user();
 
             if (! $user instanceof User || ! $user->canWrite()) {
-                return Response::error('accesso in sola lettura: questa persona non può scrivere in Mizarel');
+                return Response::error('read-only access: this person cannot write in Mizarel');
             }
         }
 
@@ -67,34 +67,34 @@ abstract class MizarelTool extends Tool
     {
         $flags = array_filter([
             $entry->type,
-            $entry->always ? 'sempre' : null,
-            "versione {$entry->version}",
-            $entry->archived_at ? 'ARCHIVIATA il '.$entry->archived_at->timezone('Europe/Rome')->format('d/m/Y') : null,
+            $entry->always ? 'always' : null,
+            "version {$entry->version}",
+            $entry->archived_at ? 'ARCHIVED on '.$entry->archived_at->timezone(config('mizarel.timezone'))->format('Y-m-d') : null,
         ]);
 
         return $entry->address().' · '.implode(' · ', $flags)."\n"
             ."{$entry->description}\n"
-            .'modificata il '.$entry->updated_at?->timezone('Europe/Rome')->format('d/m/Y H:i')." da {$entry->author}\n\n"
+            .'changed on '.$entry->updated_at?->timezone(config('mizarel.timezone'))->format('Y-m-d H:i')." by {$entry->author}\n\n"
             .$entry->body;
     }
 
     protected function entryLine(MemoryEntry $entry): string
     {
-        return '- '.$entry->address()." [{$entry->type}".($entry->always ? ', sempre' : '')."]: {$entry->description}";
+        return '- '.$entry->address()." [{$entry->type}".($entry->always ? ', always' : '')."]: {$entry->description}";
     }
 
     protected function documentLine(Document $document): string
     {
         if ($document->fromRepository()) {
-            $when = $document->repo_updated_at?->timezone('Europe/Rome')->format('d/m/Y');
-            $what = 'dal repository '.$document->repo.', '.mb_strtolower(RepositoryDocs::natureLabel($document->nature)).($when ? ", {$when}" : '');
+            $when = $document->repo_updated_at?->timezone(config('mizarel.timezone'))->format('Y-m-d');
+            $what = 'from the repository '.$document->repo.', '.mb_strtolower(RepositoryDocs::natureLabel($document->nature)).($when ? ", {$when}" : '');
 
             return '- '.$document->address()." ({$what}): {$document->title}";
         }
 
-        $what = $document->kind === 'file' ? "file {$document->file_name}" : 'testo';
+        $what = $document->kind === 'file' ? "file {$document->file_name}" : 'text';
 
-        return '- '.$document->address()." ({$what}, versione {$document->version}): {$document->title}. {$document->description}";
+        return '- '.$document->address()." ({$what}, version {$document->version}): {$document->title}. {$document->description}";
     }
 
     protected function pageUrl(string $route, array $parameters): string

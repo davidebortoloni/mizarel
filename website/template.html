@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<meta name="description" content="{{meta_description}}">
+<meta name="theme-color" content="#0a0816">
+<link rel="canonical" href="https://mizarel.com{{path}}">
+{{alternates}}
+<meta property="og:title" content="{{meta_title}}">
+<meta property="og:description" content="{{meta_description}}">
+<meta property="og:url" content="https://mizarel.com{{path}}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mizarel.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{path}}"><img src="/logo.svg" alt="" width="34" height="34"> Mizarel</a>
+  <nav>
+    <a href="#story">{{nav_story}}</a>
+    <a href="#how">{{nav_how}}</a>
+    <a href="#features">{{nav_features}}</a>
+    <a href="#start">{{nav_start}}</a>
+  </nav>
+  <label class="lang"><span class="sr">{{switch_label}}</span>
+    <select onchange="document.cookie='lang='+this.value.replaceAll('/','')+';path=/;max-age=31536000;samesite=lax';location.href=this.value">
+      {{language_options}}
+    </select>
+  </label>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="hero-logo" src="/logo.svg" alt="" width="132" height="132">
+    <p class="eyebrow">{{hero_eyebrow}}</p>
+    <h1>{{hero_title}}</h1>
+    <p class="lead">{{hero_lead}}</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/davidebortoloni/mizarel">{{cta_github}}</a>
+      <a class="btn" href="#start">{{cta_start}}</a>
+    </div>
+  </section>
+
+  <section id="story" class="story">
+    <div class="story-text">
+      <h2>{{story_title}}</h2>
+      <p>{{story_p1}}</p>
+      <p>{{story_p2}}</p>
+      <p>{{story_p3}}</p>
+    </div>
+    <svg class="dipper" viewBox="0 0 420 260" role="img" aria-label="Big Dipper">
+      <g class="lines" fill="none">
+        <polyline points="40,70 108,58 168,86 222,112 232,178 330,186 344,116 222,112"/>
+      </g>
+      <g class="stars">
+        <circle cx="40" cy="70" r="4"/>
+        <circle class="mizar" cx="108" cy="58" r="7"/>
+        <circle class="alcor" cx="121" cy="45" r="3"/>
+        <circle cx="168" cy="86" r="4.5"/>
+        <circle cx="222" cy="112" r="4"/>
+        <circle cx="232" cy="178" r="4.5"/>
+        <circle cx="330" cy="186" r="5"/>
+        <circle cx="344" cy="116" r="5"/>
+      </g>
+      <text x="96" y="30" class="label">Mizar · Alcor</text>
+    </svg>
+  </section>
+
+  <section id="how">
+    <h2>{{how_title}}</h2>
+    <div class="cards">
+      <article><h3>{{how_agents_title}}</h3><p>{{how_agents_text}}</p></article>
+      <article><h3>{{how_people_title}}</h3><p>{{how_people_text}}</p></article>
+      <article><h3>{{how_yours_title}}</h3><p>{{how_yours_text}}</p></article>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>{{features_title}}</h2>
+    <ul class="features">
+      <li>{{f_entries}}</li>
+      <li>{{f_scopes}}</li>
+      <li>{{f_documents}}</li>
+      <li>{{f_search}}</li>
+      <li>{{f_roles}}</li>
+      <li>{{f_review}}</li>
+      <li>{{f_map}}</li>
+      <li>{{f_repos}}</li>
+      <li>{{f_tokens}}</li>
+    </ul>
+  </section>
+
+  <section class="split">
+    <article>
+      <h2>{{lang_title}}</h2>
+      <p>{{lang_text}}</p>
+      <p class="langs">English · Italiano · Deutsch · Français · Español</p>
+    </article>
+    <article>
+      <h2>{{open_title}}</h2>
+      <p>{{open_text}}</p>
+      <p><a href="https://github.com/davidebortoloni/mizarel/blob/main/LICENSE">AGPL-3.0</a></p>
+    </article>
+  </section>
+
+  <section id="start">
+    <h2>{{start_title}}</h2>
+    <p>{{start_text}}</p>
+<pre><code>git clone https://github.com/davidebortoloni/mizarel.git &amp;&amp; cd mizarel
+docker compose up -d
+docker compose exec mizarel php artisan mizarel:user you@example.com "Your Name" --role=admin</code></pre>
+    <p class="muted">{{start_manual}} <a href="https://github.com/davidebortoloni/mizarel/blob/main/deploy/README.md">deploy/README.md</a></p>
+  </section>
+</main>
+
+<footer>
+  <img src="/logo.svg" alt="" width="22" height="22">
+  <span>© 2026 Davide Bortoloni · {{footer_license}}</span>
+  <a href="https://github.com/davidebortoloni/mizarel">GitHub</a>
+</footer>
+</body>
+</html>

@@ -13,6 +13,7 @@ const scopes = computed(() => page.props.navScopes ?? []);
 const flash = computed(() => page.props.flash?.status);
 const errors = computed(() => Object.values(page.props.errors ?? {}));
 const component = computed(() => page.component);
+const sourceUrl = computed(() => page.props.sourceUrl);
 const menuOpen = ref(false);
 const search = ref('');
 const searchInput = ref(null);
@@ -33,7 +34,7 @@ const is = (...names) => names.some((name) => component.value === name || compon
 
 function submitSearch() {
     const q = search.value.trim();
-    router.get('/cerca', q ? { q } : {});
+    router.get('/search', q ? { q } : {});
 }
 
 function toggleTheme() {
@@ -73,38 +74,38 @@ watch(() => page.url, () => {
         <aside class="sidebar">
             <Link class="brand" href="/">
                 <Logo />
-                <span>Mizarel<small>la memoria dello sviluppo</small></span>
+                <span>Mizarel<small>{{ t("the team's memory") }}</small></span>
             </Link>
 
             <form class="side-search" role="search" @submit.prevent="submitSearch">
                 <Icon name="search" size="sm" />
-                <input ref="searchInput" v-model="search" type="search" placeholder="Cerca" aria-label="Cerca in Mizarel">
+                <input ref="searchInput" v-model="search" type="search" :placeholder="t('Search')" :aria-label="t('Search Mizarel')">
                 <kbd>/</kbd>
             </form>
 
             <nav class="nav">
-                <Link href="/" :class="{ on: is('Home') }"><Icon name="home" /> Panoramica</Link>
-                <Link href="/voci" :class="{ on: is('memory') && !currentScope }"><Icon name="book" /> Voci</Link>
-                <Link href="/documenti" :class="{ on: is('documents') && !currentScope }"><Icon name="file" /> Documenti</Link>
-                <Link href="/attivita" :class="{ on: is('Activity') }"><Icon name="activity" /> Attività</Link>
-                <Link href="/mappa" :class="{ on: is('Map') }"><Icon name="map" /> Mappa</Link>
-                <Link href="/da-rivedere" :class="{ on: is('Review') }"><Icon name="clock" /> Da rivedere <span v-if="page.props.reviewCount" class="count badge">{{ page.props.reviewCount }}</span></Link>
+                <Link href="/" :class="{ on: is('Home') }"><Icon name="home" /> {{ t('Overview') }}</Link>
+                <Link href="/entries" :class="{ on: is('memory') && !currentScope }"><Icon name="book" /> {{ t('Entries') }}</Link>
+                <Link href="/documents" :class="{ on: is('documents') && !currentScope }"><Icon name="file" /> {{ t('Documents') }}</Link>
+                <Link href="/activity" :class="{ on: is('Activity') }"><Icon name="activity" /> {{ t('Activity') }}</Link>
+                <Link href="/map" :class="{ on: is('Map') }"><Icon name="map" /> {{ t('Map') }}</Link>
+                <Link href="/review" :class="{ on: is('Review') }"><Icon name="clock" /> {{ t('To review') }} <span v-if="page.props.reviewCount" class="count badge">{{ page.props.reviewCount }}</span></Link>
             </nav>
 
-            <div class="side-label">Ambiti</div>
+            <div class="side-label">{{ t('Scopes') }}</div>
             <nav class="nav">
-                <Link v-for="scope in navScopes" :key="scope.key" :href="`/voci?scope=${scope.key}`" :class="{ on: currentScope === scope.key, sub: scope.parent }" :title="scope.description">
+                <Link v-for="scope in navScopes" :key="scope.key" :href="`/entries?scope=${scope.key}`" :class="{ on: currentScope === scope.key, sub: scope.parent }" :title="scope.description">
                     <span class="scope-dot"></span> {{ scope.name }} <span class="count">{{ scope.entries + scope.documents }}</span>
                 </Link>
             </nav>
 
             <div class="side-bottom">
                 <nav class="nav">
-                    <Link href="/collega" :class="{ on: is('Connect') }"><Icon name="plug" /> Collega il tuo agente</Link>
-                    <Link href="/ambiti" :class="{ on: is('Scopes') }"><Icon name="layers" /> Ambiti</Link>
-                    <Link v-if="user?.isAdmin" href="/admin/utenti" :class="{ on: is('admin/Users') }"><Icon name="users" /> Persone</Link>
+                    <Link href="/connect" :class="{ on: is('Connect') }"><Icon name="plug" /> {{ t('Connect your agent') }}</Link>
+                    <Link href="/scopes" :class="{ on: is('Scopes') }"><Icon name="layers" /> {{ t('Scopes') }}</Link>
+                    <Link v-if="user?.isAdmin" href="/admin/users" :class="{ on: is('admin/Users') }"><Icon name="users" /> {{ t('People') }}</Link>
                 </nav>
-                <Link class="me" href="/account" title="Il mio account">
+                <Link class="me" href="/account" :title="t('My account')">
                     <span class="avatar">{{ initials(user?.name) }}</span>
                     <span class="who">
                         <strong>{{ user?.name }}</strong>
@@ -112,15 +113,18 @@ watch(() => page.url, () => {
                     </span>
                 </Link>
                 <div class="me-tools">
-                    <button type="button" class="btn sm ghost" aria-label="Tema chiaro o scuro" @click="toggleTheme"><Icon name="sun" size="sm" /> Tema</button>
-                    <button type="button" class="btn sm ghost" @click="logout"><Icon name="logout" size="sm" /> Esci</button>
+                    <button type="button" class="btn sm ghost" :aria-label="t('Light or dark theme')" @click="toggleTheme"><Icon name="sun" size="sm" /> {{ t('Theme') }}</button>
+                    <button type="button" class="btn sm ghost" @click="logout"><Icon name="logout" size="sm" /> {{ t('Log out') }}</button>
+                </div>
+                <div v-if="sourceUrl" class="me-tools">
+                    <a class="btn sm ghost" :href="sourceUrl" target="_blank" rel="noopener"><Icon name="external" size="sm" /> {{ t('Source code') }}</a>
                 </div>
             </div>
         </aside>
 
         <div class="main" @click="menuOpen = false">
             <div class="topbar">
-                <button type="button" class="icon-btn" aria-label="Menu" @click.stop="menuOpen = !menuOpen"><Icon name="menu" /></button>
+                <button type="button" class="icon-btn" :aria-label="t('Menu')" @click.stop="menuOpen = !menuOpen"><Icon name="menu" /></button>
                 <Link class="brand" href="/"><Logo /> Mizarel</Link>
             </div>
             <div class="page">

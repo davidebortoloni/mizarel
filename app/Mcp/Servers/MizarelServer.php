@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 /**
  * Mizarel as an MCP server (/mcp): the agents of the team (Claude Code,
  * Claude Desktop, Cursor) connect with the personal key made from the
- * «Collega il tuo agente» page.
+ * «Connect your agent» page.
  *
  * The instructions sent when a client connects are the start of a session: the
  * `always` entries and the index. Clients that use them (Claude) need nothing

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MemoryEntry;
 use App\Models\User;
+use App\Support\Locales;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 /**
  * The people of the team. The admin makes the account and passes on the
- * temporary password, shown once; the person changes it from «Il mio account».
+ * temporary password, shown once; the person changes it from «My account».
  * Deactivating someone also revokes their keys.
  */
 class UserController extends Controller
@@ -41,6 +42,7 @@ class UserController extends Controller
             ]),
             'roles' => User::ROLES,
             'invite' => session('invite'),
+            'memoryLanguage' => Locales::memory(),
         ]);
     }
 
@@ -68,7 +70,7 @@ class UserController extends Controller
         $active = (bool) ($data['is_active'] ?? false);
 
         if ($user->is($request->user()) && ($data['role'] !== 'admin' || ! $active)) {
-            return back()->withErrors(['store' => 'Non puoi togliere a te stesso il ruolo di admin o disattivarti.']);
+            return back()->withErrors(['store' => __('You cannot remove your own admin role or deactivate yourself.')]);
         }
 
         $user->update(['role' => $data['role'], 'is_active' => $active]);
@@ -77,7 +79,7 @@ class UserController extends Controller
             $user->tokens()->delete();
         }
 
-        return back()->with('status', "Aggiornato: {$user->name}.");
+        return back()->with('status', __('Updated: :name.', ['name' => $user->name]));
     }
 
     /** A new invitation, also for someone who forgot the password: the old link stops working. */

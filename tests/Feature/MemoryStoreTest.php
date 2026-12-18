@@ -49,30 +49,30 @@ class MemoryStoreTest extends TestCase
 
     public function test_an_entry_lives_at_scope_slash_name_and_the_same_name_can_exist_in_two_scopes(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
+        $this->write(['address' => 'general/stile-codice']);
         $this->write(['address' => 'backend/stile-codice', 'body' => 'Nel backend anche phpstan.']);
 
-        $this->assertSame('Solo con ./lint.sh.', $this->store->find('comune/stile-codice')->body);
+        $this->assertSame('Solo con ./lint.sh.', $this->store->find('general/stile-codice')->body);
         $this->assertSame('Nel backend anche phpstan.', $this->store->find('BACKEND/stile-codice')->body);
         $this->assertSame(2, MemoryEntry::query()->count());
     }
 
     public function test_addresses_and_scopes_are_checked(): void
     {
-        $this->expectStatus(422, fn () => $this->write(['address' => 'stile-codice']), 'ambito/nome');
-        $this->expectStatus(404, fn () => $this->write(['address' => 'inesistente/stile-codice']), 'ambito inesistente');
-        $this->expectStatus(422, fn () => $this->write(['address' => 'comune/Stile Codice!']), 'nome non valido');
-        $this->expectStatus(404, fn () => $this->store->find('comune/manca'), 'voce inesistente');
+        $this->expectStatus(422, fn () => $this->write(['address' => 'stile-codice']), 'invalid address «stile-codice»: use scope/name');
+        $this->expectStatus(404, fn () => $this->write(['address' => 'inesistente/stile-codice']), 'scope not found: inesistente');
+        $this->expectStatus(422, fn () => $this->write(['address' => 'general/Stile Codice!']), 'invalid name: only lowercase letters, digits and hyphens');
+        $this->expectStatus(404, fn () => $this->store->find('general/manca'), 'entry not found: general/manca');
     }
 
     public function test_changing_an_entry_needs_the_version_that_was_read(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
+        $this->write(['address' => 'general/stile-codice']);
 
-        $this->expectStatus(409, fn () => $this->write(['address' => 'comune/stile-codice', 'body' => 'Altro']), 'versione 1');
-        $this->expectStatus(409, fn () => $this->write(['address' => 'comune/stile-codice', 'body' => 'Altro', 'version' => 7]), 'cambiata nel frattempo');
+        $this->expectStatus(409, fn () => $this->write(['address' => 'general/stile-codice', 'body' => 'Altro']), 'the entry general/stile-codice already exists (version 1)');
+        $this->expectStatus(409, fn () => $this->write(['address' => 'general/stile-codice', 'body' => 'Altro', 'version' => 7]), 'the entry general/stile-codice changed in the meantime (it is now at version 1)');
 
-        $result = $this->write(['address' => 'comune/stile-codice', 'body' => 'Altro', 'version' => 1]);
+        $result = $this->write(['address' => 'general/stile-codice', 'body' => 'Altro', 'version' => 1]);
 
         $this->assertTrue($result['changed']);
         $this->assertSame(2, $result['entry']->version);
@@ -81,8 +81,8 @@ class MemoryStoreTest extends TestCase
 
     public function test_writing_the_same_text_again_changes_nothing(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
-        $result = $this->write(['address' => 'comune/stile-codice', 'version' => 1]);
+        $this->write(['address' => 'general/stile-codice']);
+        $result = $this->write(['address' => 'general/stile-codice', 'version' => 1]);
 
         $this->assertFalse($result['changed']);
         $this->assertSame(1, $result['entry']->version);
@@ -90,27 +90,27 @@ class MemoryStoreTest extends TestCase
 
     public function test_an_entry_can_move_to_another_scope(): void
     {
-        $this->write(['address' => 'comune/diagnosi-video']);
-        $result = $this->write(['address' => 'comune/diagnosi-video', 'version' => 1, 'move_to' => 'media/diagnosi-video']);
+        $this->write(['address' => 'general/diagnosi-video']);
+        $result = $this->write(['address' => 'general/diagnosi-video', 'version' => 1, 'move_to' => 'media/diagnosi-video']);
 
         $this->assertSame('media/diagnosi-video', $result['entry']->address());
-        $this->expectStatus(404, fn () => $this->store->find('comune/diagnosi-video'));
+        $this->expectStatus(404, fn () => $this->store->find('general/diagnosi-video'));
     }
 
     public function test_append_archive_and_restore_keep_the_history(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
+        $this->write(['address' => 'general/stile-codice']);
 
-        $entry = $this->store->append('comune/stile-codice', '16/12/2026: anche per le app satellite.', 'Alessio', null);
+        $entry = $this->store->append('general/stile-codice', '16/12/2026: anche per le app satellite.', 'Alessio', null);
         $this->assertStringEndsWith("./lint.sh.\n\n16/12/2026: anche per le app satellite.", $entry->body);
 
-        $this->store->setArchived('comune/stile-codice', true, 'Mario', $this->mario);
-        $this->expectStatus(409, fn () => $this->store->append('comune/stile-codice', 'altro', 'Mario', $this->mario), 'archiviata');
+        $this->store->setArchived('general/stile-codice', true, 'Mario', $this->mario);
+        $this->expectStatus(409, fn () => $this->store->append('general/stile-codice', 'altro', 'Mario', $this->mario), 'the entry general/stile-codice is archived: restore it first');
         $this->assertCount(0, $this->store->list());
         $this->assertCount(1, $this->store->list(['archived' => true]));
 
-        $this->store->setArchived('comune/stile-codice', false, 'Mario', $this->mario);
-        $entry = $this->store->find('comune/stile-codice');
+        $this->store->setArchived('general/stile-codice', false, 'Mario', $this->mario);
+        $entry = $this->store->find('general/stile-codice');
 
         $this->assertSame(4, $entry->version);
         $this->assertSame(['restore', 'archive', 'append'], $entry->versions()->pluck('event')->all());
@@ -118,19 +118,19 @@ class MemoryStoreTest extends TestCase
 
     public function test_list_filters_by_scope_type_and_text(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
+        $this->write(['address' => 'general/stile-codice']);
         $this->write(['address' => 'media/ffmpeg', 'type' => 'reference', 'description' => 'Dove sta ffmpeg', 'body' => 'Sul server video.']);
 
         $this->assertSame(['media/ffmpeg'], $this->store->list(['scope' => 'media'])->map->address()->all());
         $this->assertSame(['media/ffmpeg'], $this->store->list(['type' => 'reference'])->map->address()->all());
-        $this->assertSame(['comune/stile-codice'], $this->store->list(['q' => 'lint.sh'])->map->address()->all());
+        $this->assertSame(['general/stile-codice'], $this->store->list(['q' => 'lint.sh'])->map->address()->all());
     }
 
     public function test_delete_asks_for_the_address(): void
     {
-        $this->write(['address' => 'comune/stile-codice']);
+        $this->write(['address' => 'general/stile-codice']);
 
-        $this->expectStatus(422, fn () => $this->store->delete('comune/stile-codice', 'stile-codice'), 'conferma');
-        $this->assertSame(['address' => 'comune/stile-codice', 'versions' => 0], $this->store->delete('comune/stile-codice', 'comune/stile-codice'));
+        $this->expectStatus(422, fn () => $this->store->delete('general/stile-codice', 'stile-codice'), 'the confirmation must equal the address «general/stile-codice»');
+        $this->assertSame(['address' => 'general/stile-codice', 'versions' => 0], $this->store->delete('general/stile-codice', 'general/stile-codice'));
     }
 }

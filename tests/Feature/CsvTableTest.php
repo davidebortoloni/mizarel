@@ -27,7 +27,7 @@ class CsvTableTest extends TestCase
 
     private function upload(string $name, string $content, string $title = 'Tag cancellati'): void
     {
-        $this->actingAs($this->writer)->post('/documenti', [
+        $this->actingAs($this->writer)->post('/documents', [
             'scope' => 'backend', 'mode' => 'file', 'title' => $title, 'description' => 'Un file di prova',
             'file' => UploadedFile::fake()->createWithContent($name, $content),
         ])->assertRedirect();
@@ -56,11 +56,11 @@ class CsvTableTest extends TestCase
         }
         $this->upload('tags.csv', "\u{FEFF}".implode("\n", $lines));
 
-        $this->get('/documenti/backend/tag-cancellati')->assertInertia(fn (Page $page) => $page
+        $this->get('/documents/backend/tag-cancellati')->assertInertia(fn (Page $page) => $page
             ->component('documents/Show')
             ->where('document.view', 'table'));
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe')
+        $this->getJson('/documents/backend/tag-cancellati/rows')
             ->assertOk()
             ->assertJsonPath('header', ['id', 'name', 'operation'])
             ->assertJsonPath('total', 450)
@@ -68,28 +68,28 @@ class CsvTableTest extends TestCase
             ->assertJsonCount(200, 'rows')
             ->assertJsonPath('rows.0', ['n' => 1, 'cells' => ['1', 'tag 1', 'cancellare']]);
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe?page=3')
+        $this->getJson('/documents/backend/tag-cancellati/rows?page=3')
             ->assertJsonPath('page', 3)
             ->assertJsonCount(50, 'rows')
             ->assertJsonPath('rows.0.n', 401);
 
         // A page past the end gives the last one.
-        $this->getJson('/documenti/backend/tag-cancellati/righe?page=99')->assertJsonPath('page', 3);
+        $this->getJson('/documents/backend/tag-cancellati/rows?page=99')->assertJsonPath('page', 3);
     }
 
     public function test_the_filter_searches_every_row_with_all_the_words_case_aside(): void
     {
         $this->upload('tags.csv', "id;name;info\n8;elezioni israele;accorpato\n92;Aeroporto di Firenze;accorpato\n93;Firenze centro;cancellare\n");
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe?q=firenze')
+        $this->getJson('/documents/backend/tag-cancellati/rows?q=firenze')
             ->assertJsonPath('matched', 2)
             ->assertJsonPath('total', 3);
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe?q='.urlencode('FIRENZE accorpato'))
+        $this->getJson('/documents/backend/tag-cancellati/rows?q='.urlencode('FIRENZE accorpato'))
             ->assertJsonPath('matched', 1)
             ->assertJsonPath('rows.0', ['n' => 2, 'cells' => ['92', 'Aeroporto di Firenze', 'accorpato']]);
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe?q=milano')
+        $this->getJson('/documents/backend/tag-cancellati/rows?q=milano')
             ->assertJsonPath('matched', 0)
             ->assertJsonCount(0, 'rows');
     }
@@ -98,8 +98,8 @@ class CsvTableTest extends TestCase
     {
         $this->upload('note.txt', 'Solo testo, niente colonne.', 'Note varie');
 
-        $this->get('/documenti/backend/note-varie')->assertInertia(fn (Page $page) => $page->where('document.view', 'text'));
-        $this->getJson('/documenti/backend/note-varie/righe')->assertNotFound();
+        $this->get('/documents/backend/note-varie')->assertInertia(fn (Page $page) => $page->where('document.view', 'text'));
+        $this->getJson('/documents/backend/note-varie/rows')->assertNotFound();
     }
 
     public function test_the_rows_need_a_login(): void
@@ -107,6 +107,6 @@ class CsvTableTest extends TestCase
         $this->upload('tags.csv', "id;name\n1;a\n");
         auth()->logout();
 
-        $this->getJson('/documenti/backend/tag-cancellati/righe')->assertUnauthorized();
+        $this->getJson('/documents/backend/tag-cancellati/rows')->assertUnauthorized();
     }
 }

@@ -15,8 +15,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * The shared memory of the team: the one place where entries are read and
  * written, by the web pages and by the MCP server the agents connect to.
  *
- * An entry is addressed as `scope/name` (`comune/stile-codice`,
- * `backend/commit-con-id-ticket`). The rules:
+ * An entry is addressed as `scope/name` (`general/code-style`,
+ * `backend/commit-with-ticket-id`). The rules:
  *
  * - CHANGING AN EXISTING ENTRY NEEDS THE VERSION THAT WAS READ. If someone else
  *   changed it in the meantime the answer is 409 and nothing is touched: two
@@ -27,8 +27,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * - ENTRIES ARE ARCHIVED, NOT DELETED. `delete()` exists for the rare case
  *   when something must disappear for good, and asks for the address twice.
  *
- * The messages of the errors are in Italian on purpose: they are read by the
- * agents and by the team, and they tell them what to do next.
+ * The messages of the errors go through __(): people read them in their
+ * language, agents in English (the MCP endpoint runs in English). They are
+ * read by the agents and by the team, and they tell them what to do next.
  */
 class MemoryStore
 {
@@ -75,9 +76,9 @@ class MemoryStore
 
             if ($entries === null || $entries->isEmpty()) {
                 $needle = '%'.addcslashes($q, '\\%_').'%';
-                $entries = $query->where(fn ($w) => $w->where('memory_entries.name', 'like', $needle)
-                    ->orWhere('memory_entries.description', 'like', $needle)
-                    ->orWhere('memory_entries.body', 'like', $needle))->get();
+                $entries = $query->where(fn ($w) => $w->whereRaw("memory_entries.name like ? escape '\\'", [$needle])
+                    ->orWhereRaw("memory_entries.description like ? escape '\\'", [$needle])
+                    ->orWhereRaw("memory_entries.body like ? escape '\\'", [$needle]))->get();
             }
         }
 
@@ -97,7 +98,7 @@ class MemoryStore
         $entry = MemoryEntry::query()->with('scope')->where('scope_id', $scope->id)->where('name', $name)->first();
 
         if ($entry === null) {
-            throw new HttpException(404, "voce inesistente: {$scope->key}/{$name}");
+            throw new HttpException(404, __('entry not found: :address', ['address' => "{$scope->key}/{$name}"]));
         }
 
         return $entry;
@@ -168,7 +169,7 @@ class MemoryStore
 
             if (($next['scope_id'] !== $entry->scope_id || $next['name'] !== $entry->name)
                 && MemoryEntry::query()->where('scope_id', $next['scope_id'])->where('name', $next['name'])->exists()) {
-                throw new HttpException(409, "esiste già una voce {$nextScope->key}/{$nextName}");
+                throw new HttpException(409, __('an entry :address already exists', ['address' => "{$nextScope->key}/{$nextName}"]));
             }
 
             $this->keepVersion($entry, 'update', $author);
@@ -187,13 +188,13 @@ class MemoryStore
             $entry = $this->lockedEntry($address);
 
             if ($entry->archived_at !== null) {
-                throw new HttpException(409, "la voce {$entry->address()} è archiviata: prima va ripristinata");
+                throw new HttpException(409, __('the entry :address is archived: restore it first', ['address' => $entry->address()]));
             }
 
             $body = ($entry->body !== '' ? $entry->body."\n\n" : '').$piece;
 
             if (mb_strlen($body) > self::MAX_BODY) {
-                throw new HttpException(422, 'la voce diventerebbe troppo lunga: dividila');
+                throw new HttpException(422, __('the entry would become too long: split it'));
             }
 
             $this->keepVersion($entry, 'append', $author);
@@ -227,7 +228,7 @@ class MemoryStore
 
     /**
      * Someone checked the entry and it is still true: noted without a new
-     * version, since the text did not change. Takes it out of «Da rivedere».
+     * version, since the text did not change. Takes it out of «To review».
      */
     public function confirm(string $address, string $by): MemoryEntry
     {
@@ -252,7 +253,7 @@ class MemoryStore
         $entry = $this->find($address);
 
         if (strtolower(trim((string) $confirm)) !== $entry->address()) {
-            throw new HttpException(422, "per cancellare davvero serve la conferma uguale all'indirizzo «{$entry->address()}»");
+            throw new HttpException(422, __('to really delete it, the confirmation must equal the address «:address»', ['address' => $entry->address()]));
         }
 
         $versions = $entry->versions()->count();
@@ -266,12 +267,12 @@ class MemoryStore
 
     /**
      * How an author is written: the label of the client, then who holds the
-     * key. «agente (Mario Rossi)», or just the name from the web pages.
+     * key. «agent (Mario Rossi)», or just the name from the web pages.
      */
     public function author(?string $label, ?User $user): string
     {
         $label = mb_substr(trim(preg_replace('/\s+/', ' ', (string) $label)), 0, 80);
-        $who = $user?->name ?: 'sistema';
+        $who = $user?->name ?: 'system';
 
         return $label !== '' ? "{$label} ({$who})" : $who;
     }
@@ -281,7 +282,7 @@ class MemoryStore
         $scope = Scope::query()->where('key', strtolower(trim($key)))->first();
 
         if ($scope === null) {
-            throw new HttpException(404, "ambito inesistente: {$key} (gli ambiti: ".Scope::query()->orderBy('position')->pluck('key')->implode(', ').')');
+            throw new HttpException(404, __('scope not found: :key (the scopes: :scopes)', ['key' => $key, 'scopes' => Scope::query()->orderBy('position')->pluck('key')->implode(', ')]));
         }
 
         return $scope;
@@ -298,14 +299,14 @@ class MemoryStore
         $address = strtolower(trim($address));
 
         if (! str_contains($address, '/')) {
-            throw new HttpException(422, "indirizzo non valido «{$address}»: serve ambito/nome, per esempio «comune/stile-codice»");
+            throw new HttpException(422, __('invalid address «:address»: use scope/name, for example «general/code-style»', ['address' => $address]));
         }
 
         [$key, $name] = explode('/', $address, 2);
         $scope = $this->scope($key);
 
         if ($strict && preg_match(self::NAME_PATTERN, $name) !== 1) {
-            throw new HttpException(422, 'nome non valido: solo minuscole, cifre e trattini (massimo 80), per esempio «comune/stile-codice»');
+            throw new HttpException(422, __('invalid name: only lowercase letters, digits and hyphens (at most 80), for example «general/code-style»'));
         }
 
         return [$scope, $name];
@@ -314,7 +315,7 @@ class MemoryStore
     public function clean(mixed $value, string $field): string
     {
         if ($value !== null && ! is_string($value)) {
-            throw new HttpException(422, "{$field} deve essere un testo");
+            throw new HttpException(422, __(':field must be text', ['field' => __($field)]));
         }
 
         $text = str_replace(["\r\n", "\r"], "\n", (string) $value);
@@ -324,14 +325,14 @@ class MemoryStore
 
     public function description(mixed $value): string
     {
-        $description = trim(preg_replace('/\s+/u', ' ', $this->clean($value, 'descrizione')));
+        $description = trim(preg_replace('/\s+/u', ' ', $this->clean($value, 'description')));
 
         if ($description === '') {
-            throw new HttpException(422, 'descrizione obbligatoria: una riga che dice di cosa parla');
+            throw new HttpException(422, __('description required: one line saying what it is about'));
         }
 
         if (mb_strlen($description) > self::MAX_DESCRIPTION) {
-            throw new HttpException(422, 'descrizione troppo lunga (massimo '.self::MAX_DESCRIPTION.' caratteri)');
+            throw new HttpException(422, __('description too long (at most :max characters)', ['max' => self::MAX_DESCRIPTION]));
         }
 
         return $description;
@@ -346,7 +347,7 @@ class MemoryStore
         $entry = MemoryEntry::query()->with('scope')->where('scope_id', $scope->id)->where('name', $name)->lockForUpdate()->first();
 
         if ($entry === null) {
-            throw new HttpException(404, "voce inesistente: {$scope->key}/{$name}");
+            throw new HttpException(404, __('entry not found: :address', ['address' => "{$scope->key}/{$name}"]));
         }
 
         return $entry;
@@ -357,11 +358,11 @@ class MemoryStore
         $address = "{$scope->key}/{$entry->name}";
 
         if ($version === null || $version === '') {
-            throw new HttpException(409, "la voce {$address} esiste già (versione {$entry->version}): leggila e rimandala con la sua versione, oppure aggiungi un paragrafo in fondo");
+            throw new HttpException(409, __('the entry :address already exists (version :version): read it and send it back with its version, or append a paragraph at the end', ['address' => $address, 'version' => $entry->version]));
         }
 
         if ((int) $version !== $entry->version) {
-            throw new HttpException(409, "la voce {$address} è cambiata nel frattempo (ora è alla versione {$entry->version}): rileggila prima di modificarla");
+            throw new HttpException(409, __('the entry :address changed in the meantime (it is now at version :version): read it again before changing it', ['address' => $address, 'version' => $entry->version]));
         }
     }
 
@@ -390,7 +391,7 @@ class MemoryStore
         $type = strtolower(trim((string) $value));
 
         if (! in_array($type, MemoryEntry::TYPES, true)) {
-            throw new HttpException(422, 'tipo non valido: uno fra '.implode(', ', MemoryEntry::TYPES));
+            throw new HttpException(422, __('invalid type: one of :types', ['types' => implode(', ', MemoryEntry::TYPES)]));
         }
 
         return $type;
@@ -398,14 +399,14 @@ class MemoryStore
 
     private function body(mixed $value): string
     {
-        $body = preg_replace('/^\s*\n/u', '', rtrim($this->clean($value, 'testo')));
+        $body = preg_replace('/^\s*\n/u', '', rtrim($this->clean($value, 'text')));
 
         if (trim($body) === '') {
-            throw new HttpException(422, 'testo obbligatorio');
+            throw new HttpException(422, __('text required'));
         }
 
         if (mb_strlen($body) > self::MAX_BODY) {
-            throw new HttpException(422, 'testo troppo lungo (massimo '.self::MAX_BODY.' caratteri): dividilo in più voci o fanne un documento');
+            throw new HttpException(422, __('text too long (at most :max characters): split it into several entries or make it a document', ['max' => self::MAX_BODY]));
         }
 
         return $body;
@@ -418,7 +419,7 @@ class MemoryStore
         }
 
         if (! is_numeric($value) || (int) $value < 0 || (int) $value > 65535) {
-            throw new HttpException(422, 'ordine non valido');
+            throw new HttpException(422, __('invalid position'));
         }
 
         return (int) $value;

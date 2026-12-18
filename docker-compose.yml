@@ -1,0 +1,52 @@
+# Try Mizarel on your computer or server:
+#
+#   docker compose up -d
+#   docker compose exec mizarel php artisan mizarel:user you@example.com "Your Name" --role=admin
+#
+# then open http://localhost:8080 and sign in with the temporary password it printed.
+# Behind HTTPS, set APP_URL to the public address and SESSION_SECURE_COOKIE to "true".
+
+services:
+  mizarel:
+    build: .
+    image: mizarel:local
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: http://localhost:8080
+      SESSION_SECURE_COOKIE: "false"
+      # Behind a reverse proxy: its address (or "*"), so rate limits see each person.
+      TRUSTED_PROXIES: ""
+      # Time zone of the dates agents read and of the nightly backup.
+      MIZAREL_TIMEZONE: UTC
+      # Optional: «#1234» in an entry becomes a link to the ticket ({id} is the number).
+      MIZAREL_TICKET_URL: ""
+      # Optional: nightly backup to an S3-compatible storage.
+      STORAGE_KEY: ""
+      STORAGE_SECRET: ""
+      STORAGE_BUCKET: ""
+      STORAGE_REGION: us-east-1
+      STORAGE_ENDPOINT: ""
+    volumes:
+      - mizarel-data:/data
+    restart: unless-stopped
+
+  # Runs the nightly backup (and any other scheduled task).
+  scheduler:
+    image: mizarel:local
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      MIZAREL_SKIP_MIGRATIONS: "1"
+      STORAGE_KEY: ""
+      STORAGE_SECRET: ""
+      STORAGE_BUCKET: ""
+      STORAGE_REGION: us-east-1
+      STORAGE_ENDPOINT: ""
+    volumes:
+      - mizarel-data:/data
+    depends_on:
+      - mizarel
+    restart: unless-stopped
+
+volumes:
+  mizarel-data:

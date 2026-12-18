@@ -16,7 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
  * admin manages users and scopes too, writer reads and writes, reader reads.
  * A deactivated user cannot log in and their keys stop working.
  */
-#[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_active', 'locale'])]
 #[Hidden(['password', 'remember_token', 'invite_hash'])]
 class User extends Authenticatable
 {

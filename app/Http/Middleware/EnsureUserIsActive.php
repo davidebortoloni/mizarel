@@ -19,10 +19,10 @@ class EnsureUserIsActive
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
 
-                return redirect()->route('login')->withErrors(['email' => 'Questo utente è disattivato.']);
+                return redirect()->route('login')->withErrors(['email' => __('This user is deactivated.')]);
             }
 
-            abort(403, 'utente disattivato');
+            abort(403, 'user deactivated');
         }
 
         return $next($request);
