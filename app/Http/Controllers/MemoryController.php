@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Document;
 use App\Models\MemoryEntry;
 use App\Models\Scope;
+use App\Models\Task;
 use App\Models\User;
 use App\Services\Memory\MemoryStore;
 use App\Services\Memory\Review;
+use App\Services\Tasks\TaskStore;
 use App\Support\LineDiff;
 use App\Support\Markdown;
 use App\Support\Present;
@@ -86,6 +88,8 @@ class MemoryController extends Controller
                     ->map(fn ($other) => ['address' => $other->address(), 'title' => $other->description, 'kind' => 'entry', 'url' => route('memory.show', [$other->scope->key, $other->name])]),
                 ...Document::query()->active()->with('scope')->where('kind', 'text')->whereRaw("body like ? escape '\\'", [$needle])->get()
                     ->map(fn ($document) => ['address' => $document->address(), 'title' => $document->title, 'kind' => 'document', 'url' => route('documents.show', [$document->scope->key, $document->slug])]),
+                ...app(TaskStore::class)->mentioning($address)
+                    ->map(fn (Task $task) => ['address' => $task->address(), 'title' => $task->title, 'kind' => 'task', 'url' => route('tasks.show', $task->address())]),
             ],
         ]);
     }

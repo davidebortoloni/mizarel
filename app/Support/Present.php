@@ -166,16 +166,18 @@ class Present
         ];
     }
 
-    /** A task as a card of the board. */
-    public static function task(Task $task): array
+    /** A task as a card of the board, or a line of a list. */
+    public static function task(Task $task, ?string $snippet = null): array
     {
         return [
             'address' => $task->address(),
             'title' => $task->title,
             'status' => $task->status,
             'assignee' => $task->assignee ? ['id' => $task->assignee->id, 'name' => $task->assignee->name] : null,
+            'projectName' => $task->project->name,
             'notes' => (int) $task->notes_count,
             'updatedAt' => self::date($task->updated_at),
+            'snippet' => $snippet,
         ];
     }
 
@@ -194,22 +196,30 @@ class Present
         ];
     }
 
-    /** A line of the story of a task: a note, or what changed. */
-    public static function taskEvent(TaskEvent $event): array
+    /** What happened to a task, for the words of the pages (taskEvent in format.js). */
+    public static function taskChange(TaskEvent $event): array
     {
         $changes = $event->changes ?? [];
 
         return [
-            'id' => $event->id,
             'event' => $event->event,
-            'at' => self::date($event->created_at),
-            'author' => self::author($event->author),
-            'html' => $event->body !== null ? Markdown::render($event->body) : null,
             'status' => $changes['status'] ?? null,
             'assignee' => $changes['assignee'] ?? null,
             'title' => $changes['title'] ?? null,
+            'description' => isset($changes['description']),
+        ];
+    }
+
+    /** A line of the story of a task: a note, or what changed. */
+    public static function taskEvent(TaskEvent $event): array
+    {
+        return self::taskChange($event) + [
+            'id' => $event->id,
+            'at' => self::date($event->created_at),
+            'author' => self::author($event->author),
+            'html' => $event->body !== null ? Markdown::render($event->body) : null,
             // Only the text before: the one after is in the next change, or on the page.
-            'descriptionBefore' => isset($changes['description']) ? Markdown::render((string) $changes['description'][0]) : null,
+            'descriptionBefore' => isset($event->changes['description']) ? Markdown::render((string) $event->changes['description'][0]) : null,
         ];
     }
 

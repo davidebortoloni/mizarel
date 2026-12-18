@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Document;
 use App\Models\MemoryEntry;
+use App\Models\Project;
 use App\Models\Scope;
 use Illuminate\Support\Str;
 
@@ -16,6 +17,9 @@ class Markdown
 {
     /** @var array<string, string>|null address => url, loaded once per request */
     private static ?array $targets = null;
+
+    /** @var array<string, int>|null project key => number of its last task */
+    private static ?array $projects = null;
 
     public static function render(string $markdown): string
     {
@@ -41,7 +45,7 @@ class Markdown
 
     /**
      * Only in text, never inside a tag or an existing link: addresses of entries
-     * and documents become internal links, «#2754» a link to the ticket (mizarel.ticket_url).
+     * and documents and codes of tasks become internal links, «#2754» a link to the ticket (mizarel.ticket_url).
      */
     private static function linkAddresses(string $html): string
     {
@@ -73,6 +77,13 @@ class Markdown
 
                     return $url ? '<a class="ref" href="'.e($url).'">'.$match[0].'</a>' : $match[0];
                 }, $part);
+            }
+
+            // «WEB-12», when there is such a task: numbers start at 1 and no task is ever deleted.
+            if (self::projects() !== []) {
+                $part = preg_replace_callback('/(?<![\w\/.-])([A-Z][A-Z0-9]{1,9})-([1-9]\d{0,8})(?![\w-])/', fn ($match) => (int) $match[2] <= (self::projects()[$match[1]] ?? 0)
+                    ? '<a class="ref" href="'.e(route('tasks.show', $match[0])).'">'.$match[0].'</a>'
+                    : $match[0], $part);
             }
 
             // «#2754», but not the «&#039;» of an escaped apostrophe nor an anchor like «x#12».
@@ -116,9 +127,16 @@ class Markdown
         return self::$targets = $targets;
     }
 
+    /** @return array<string, int> */
+    private static function projects(): array
+    {
+        return self::$projects ??= Project::query()->pluck('last_number', 'key')->all();
+    }
+
     /** Tests and long-running processes start from a clean slate. */
     public static function forget(): void
     {
         self::$targets = null;
+        self::$projects = null;
     }
 }

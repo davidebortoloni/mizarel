@@ -6,12 +6,14 @@ use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\MemoryEntry;
 use App\Models\MemoryEntryVersion;
+use App\Models\TaskEvent;
+use App\Support\Present;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * What happened in Mizarel, most recent first: entries and documents created,
- * changed, extended, archived, restored, and by whom.
+ * changed, extended, archived, restored, what happened to the tasks, and by whom.
  *
  * It is rebuilt from what is already stored: every change leaves the version
  * before in the history with who replaced it and how, and a creation is the
@@ -49,6 +51,12 @@ class Activity
             $document = $documents[$version->document_id] ?? null;
             $document && $events->push($this->documentEvent($document, $version->replaced_at, $version->replaced_by, $version->event));
         }
+
+        // The tasks keep their own story: notes, moves, who took them.
+        TaskEvent::query()->with('task.project')
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->orderByDesc('id')->limit($limit)->get()
+            ->each(fn (TaskEvent $event) => $events->push($this->taskEvent($event)));
 
         // Creations: the first version, wherever it is now.
         $firstEntryVersions = MemoryEntryVersion::query()->where('version', 1)->get()->keyBy('memory_entry_id');
@@ -100,6 +108,22 @@ class Activity
             'title' => $entry->description,
             'url' => route('memory.show', [$entry->scope->key, $entry->name]),
             'archived' => $entry->archived_at !== null,
+        ];
+    }
+
+    private function taskEvent(TaskEvent $event): array
+    {
+        return [
+            'at' => $event->created_at,
+            'who' => $event->author,
+            'agent' => str_starts_with($event->author, 'agent'),
+            'event' => $event->event,
+            'kind' => 'task',
+            'change' => Present::taskChange($event),
+            'address' => $event->task->address(),
+            'title' => $event->task->title,
+            'url' => route('tasks.show', $event->task->address()),
+            'archived' => $event->task->archived_at !== null,
         ];
     }
 

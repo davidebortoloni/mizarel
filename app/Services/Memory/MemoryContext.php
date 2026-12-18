@@ -261,8 +261,7 @@ class MemoryContext
             "Projects: {$shown}".($more > 0 ? " and {$more} more" : '').'. Tasks are `KEY-number` (`task_list`, `task_read`)'.($user === null || $user->canWrite() ? ': when your person asks you to work on one, or on the next one, start with `task_take`.' : '.'),
         ];
 
-        $mine = $user === null ? collect() : $this->tasks->list(['assignee' => $user, 'status' => ['doing', 'review', 'todo']])
-            ->sortBy(fn (Task $task) => array_search($task->status, ['doing', 'review', 'todo'], true))->values();
+        $mine = $user === null ? collect() : $this->tasks->openOf($user);
 
         if ($mine->isNotEmpty()) {
             $lines[] = "Open tasks of {$user->name}:";

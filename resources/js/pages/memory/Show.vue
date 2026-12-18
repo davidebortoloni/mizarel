@@ -123,7 +123,7 @@ const changed = (version) => version.diff && version.diff.some((line) => line.ty
                 <div class="card-title"><Icon name="backlink" size="sm" /> {{ t('Cited by') }}</div>
                 <ul v-if="citedBy.length" class="links-list">
                     <li v-for="item in citedBy" :key="item.address">
-                        <Link :href="item.url" :title="item.title"><Icon :name="item.kind === 'document' ? 'file' : 'backlink'" size="sm" /> {{ item.address }}</Link>
+                        <Link :href="item.url" :title="item.title"><Icon :name="{ document: 'file', task: 'board' }[item.kind] ?? 'backlink'" size="sm" /> {{ item.address }}</Link>
                     </li>
                 </ul>
                 <p v-else class="hint" style="margin: 0">{{ t('No other entry cites it.') }}</p>

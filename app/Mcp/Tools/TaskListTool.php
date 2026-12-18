@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('task_list')]
-#[Description('Lists the projects and their tasks as on the board: by status, the most important first. Use it before creating a task, so you do not create duplicates. The finished tasks are only counted, unless you ask for status done.')]
+#[Description('Lists the projects and their tasks as on the board: by status, the most important first. Use it before creating a task, so you do not create duplicates. The finished tasks are only counted, unless you search or ask for status done.')]
 #[IsReadOnly]
 class TaskListTool extends TaskTool
 {
@@ -53,13 +53,13 @@ class TaskListTool extends TaskTool
             // With a filter only the projects where something was found; without one all of them, also the empty ones.
             $blocks = $projects
                 ->filter(fn (Project $project) => ! $filtered || $tasks->has($project->id))
-                ->map(fn (Project $project) => $this->board($project, $tasks[$project->id] ?? collect(), $validated['status'] ?? null));
+                ->map(fn (Project $project) => $this->board($project, $tasks[$project->id] ?? collect(), ($validated['status'] ?? null) === 'done' || ! empty($validated['query'])));
 
             return Response::text($blocks->isEmpty() ? 'No tasks found.' : $blocks->implode("\n\n"));
         });
     }
 
-    private function board(Project $project, Collection $tasks, ?string $status): string
+    private function board(Project $project, Collection $tasks, bool $listDone): string
     {
         $lines = ['# '.$this->projectLine($project).($project->archived_at ? ' ARCHIVED' : '')];
 
@@ -72,7 +72,7 @@ class TaskListTool extends TaskTool
 
             $lines[] = "## {$column} ({$inColumn->count()})";
 
-            if ($column === 'done' && $status !== 'done') {
+            if ($column === 'done' && ! $listDone) {
                 continue;
             }
 
@@ -92,7 +92,7 @@ class TaskListTool extends TaskTool
             'project' => $schema->string()->description('Only this project, by key (for example WEB).'),
             'status' => $schema->string()->enum(Task::STATUSES)->description('Only the tasks in this column.'),
             'assignee' => $schema->string()->description('Only the tasks of this person: '.self::ASSIGNEE_HELP),
-            'query' => $schema->string()->description('Only the tasks with this text in the title or description.'),
+            'query' => $schema->string()->description('Only the tasks with these words in the title, description or notes.'),
             'archived' => $schema->boolean()->description('true: the archived tasks instead of the active ones.'),
         ];
     }

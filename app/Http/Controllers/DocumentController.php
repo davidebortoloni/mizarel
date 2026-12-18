@@ -6,9 +6,11 @@ use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\MemoryEntry;
 use App\Models\Scope;
+use App\Models\Task;
 use App\Services\Documents\DocumentStore;
 use App\Services\Documents\RepositoryDocs;
 use App\Services\Memory\MemoryStore;
+use App\Services\Tasks\TaskStore;
 use App\Support\CsvTable;
 use App\Support\DocumentView;
 use App\Support\Present;
@@ -60,9 +62,12 @@ class DocumentController extends Controller
         return Inertia::render('documents/Show', [
             'document' => Present::documentFull($document),
             'versions' => $document->versions()->get()->map(fn (DocumentVersion $version) => Present::documentVersion($document, $version))->values(),
-            'citedBy' => MemoryEntry::query()->active()->with('scope')->whereRaw("body like ? escape '\\'", [$needle])->get()
-                ->map(fn ($entry) => ['address' => $entry->address(), 'title' => $entry->description, 'kind' => 'entry', 'url' => route('memory.show', [$entry->scope->key, $entry->name])])
-                ->values(),
+            'citedBy' => [
+                ...MemoryEntry::query()->active()->with('scope')->whereRaw("body like ? escape '\\'", [$needle])->get()
+                    ->map(fn ($entry) => ['address' => $entry->address(), 'title' => $entry->description, 'kind' => 'entry', 'url' => route('memory.show', [$entry->scope->key, $entry->name])]),
+                ...app(TaskStore::class)->mentioning($document->address())
+                    ->map(fn (Task $task) => ['address' => $task->address(), 'title' => $task->title, 'kind' => 'task', 'url' => route('tasks.show', $task->address())]),
+            ],
         ]);
     }
 

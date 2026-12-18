@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import Icon from '../components/Icon.vue';
 import Author from '../components/Author.vue';
-import { EVENTS, eventPhrase, dayKey, dayLabel, fullDate, number, plural, time } from '../lib/format.js';
+import { describe, dayKey, dayLabel, fullDate, number, plural, time } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 
 const props = defineProps({ events: Array, summary: Object, usage: Object });
@@ -76,12 +76,12 @@ const usageText = computed(() => {
         <div class="card">
             <ul class="feed">
                 <li v-for="(event, i) in day.items" :key="i">
-                    <span :class="['ev', event.event]"><Icon :name="EVENTS[event.event]?.icon ?? 'edit'" size="sm" /></span>
+                    <span :class="['ev', event.event]"><Icon :name="describe(event).icon" size="sm" /></span>
                     <div class="line">
                         <Link class="title" :href="event.url">{{ event.title }}</Link>
                         <div class="sub">
                             <span class="addr">{{ event.address }}</span>
-                            <span><Author :author="event.author" /> {{ eventPhrase(event.event, event.kind) }}</span>
+                            <span><Author :author="event.author" /> {{ describe(event).text }}</span>
                             <span v-if="event.archived" class="chip archived">{{ t('now in the archive') }}</span>
                         </div>
                     </div>

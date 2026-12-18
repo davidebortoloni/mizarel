@@ -5,11 +5,12 @@ import Icon from '../components/Icon.vue';
 import Logo from '../components/Logo.vue';
 import Ago from '../components/Ago.vue';
 import Author from '../components/Author.vue';
-import { EVENTS, eventPhrase, number, plural } from '../lib/format.js';
+import TaskRow from '../components/TaskRow.vue';
+import { describe, number, plural } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { childrenOf, topScopes } from '../lib/scopes.js';
 
-const props = defineProps({ stats: Object, always: Array, recent: Array });
+const props = defineProps({ stats: Object, tasks: Object, always: Array, recent: Array });
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const scopes = computed(() => page.props.navScopes ?? []);
@@ -67,16 +68,21 @@ const search = () => q.value.trim() && router.get('/search', { q: q.value.trim()
 
     <div class="with-rail" style="margin-top: 30px">
         <div>
-            <h2 class="section" style="margin-top: 0"><Icon name="activity" size="sm" /> {{ t('Latest changes') }} <Link class="more" href="/activity">{{ t('All activity →') }}</Link></h2>
+            <template v-if="tasks.total">
+                <h2 class="section" style="margin-top: 0"><Icon name="board" size="sm" /> {{ t('My tasks') }} <Link class="more" href="/projects">{{ tasks.total > tasks.items.length ? t('and :n more →', { n: tasks.total - tasks.items.length }) : t('All projects →') }}</Link></h2>
+                <div class="card list"><TaskRow v-for="task in tasks.items" :key="task.address" :task="task" mine /></div>
+            </template>
+
+            <h2 class="section" :style="{ marginTop: tasks.total ? undefined : 0 }"><Icon name="activity" size="sm" /> {{ t('Latest changes') }} <Link class="more" href="/activity">{{ t('All activity →') }}</Link></h2>
             <div class="card">
                 <ul v-if="recent.length" class="feed">
                     <li v-for="(event, i) in recent" :key="i">
-                        <span :class="['ev', event.event]"><Icon :name="EVENTS[event.event]?.icon ?? 'edit'" size="sm" /></span>
+                        <span :class="['ev', event.event]"><Icon :name="describe(event).icon" size="sm" /></span>
                         <div class="line">
                             <Link class="title" :href="event.url">{{ event.title }}</Link>
                             <div class="sub">
                                 <span class="addr">{{ event.address }}</span>
-                                <span><Author :author="event.author" /> {{ eventPhrase(event.event, event.kind) }}</span>
+                                <span><Author :author="event.author" /> {{ describe(event).text }}</span>
                             </div>
                         </div>
                         <Ago :at="event.at" />

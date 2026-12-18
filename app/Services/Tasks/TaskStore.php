@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\TaskEvent;
 use App\Models\User;
 use App\Services\Memory\MemoryStore;
+use App\Support\FullText;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class TaskStore
      * The tasks of the active projects, in the order of the board.
      *
      * Filters: `project` (key, archived ones too), `status` (one or a list),
-     * `assignee` (a User, or `none`), `q` (in title and description),
+     * `assignee` (a User, or `none`), `q` (in title, description and notes),
      * `archived` (only the archived ones instead of the active ones).
      *
      * @return Collection<int, Task>
@@ -62,7 +63,6 @@ class TaskStore
         $statuses = array_map($this->status(...), array_filter((array) ($filters['status'] ?? [])));
         $assignee = $filters['assignee'] ?? null;
         $q = mb_substr(trim((string) ($filters['q'] ?? '')), 0, 200);
-        $needle = '%'.addcslashes($q, '\\%_').'%';
 
         return Task::query()
             ->with(['project', 'assignee'])
@@ -72,14 +72,49 @@ class TaskStore
             ->when($statuses !== [], fn ($w) => $w->whereIn('tasks.status', $statuses))
             ->when($assignee instanceof User, fn ($w) => $w->where('tasks.assignee_id', $assignee->id))
             ->when($assignee === 'none', fn ($w) => $w->whereNull('tasks.assignee_id'))
-            ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w->whereRaw("tasks.title like ? escape '\\'", [$needle])
-                ->orWhereRaw("tasks.description like ? escape '\\'", [$needle])))
+            ->when($q !== '', fn ($w) => $w->whereIn('tasks.id', $this->matching($q)))
             ->orderBy('projects.key')
             ->orderByRaw($this->statusOrder())
             ->orderBy('tasks.position')
             ->orderBy('tasks.id')
             ->select('tasks.*')
             ->get();
+    }
+
+    /**
+     * The tasks with these words in title, description or notes, the most
+     * relevant first instead of in the order of the board.
+     *
+     * @return Collection<int, Task>
+     */
+    public function search(string $q): Collection
+    {
+        $order = array_flip($this->matching($q));
+
+        return $this->list(['q' => $q])->sortBy(fn (Task $task) => $order[$task->id] ?? PHP_INT_MAX)->values();
+    }
+
+    /**
+     * What a person has open, starting from what they are doing.
+     *
+     * @return Collection<int, Task>
+     */
+    public function openOf(User $user): Collection
+    {
+        $order = ['doing', 'review', 'todo'];
+
+        return $this->list(['assignee' => $user, 'status' => $order])
+            ->sortBy(fn (Task $task) => array_search($task->status, $order, true))->values();
+    }
+
+    /**
+     * The tasks that mention an entry or a document, in their text or in a note.
+     *
+     * @return Collection<int, Task>
+     */
+    public function mentioning(string $address): Collection
+    {
+        return Task::query()->active()->with('project')->whereIn('id', $this->containing($address))->orderByDesc('updated_at')->get();
     }
 
     public function find(string $address): Task
@@ -338,6 +373,41 @@ class TaskStore
     }
 
     // ---------- internals ----------
+
+    /**
+     * The ids of the tasks where the words are, by relevance: first the ones with
+     * them in title and description, then in a note. Like the entries: the
+     * full-text index first, and a plain search when it finds nothing.
+     *
+     * @return list<int>
+     */
+    private function matching(string $q): array
+    {
+        $match = DB::getDriverName() === 'sqlite' ? FullText::query($q) : null;
+        $ids = [];
+
+        if ($match !== null) {
+            $ids = [
+                ...DB::table('tasks_fts')->whereRaw('tasks_fts MATCH ?', [$match])->orderByRaw('bm25(tasks_fts, 6.0, 1.0)')->pluck('rowid'),
+                ...DB::table('task_events_fts')->join('task_events', 'task_events.id', '=', 'task_events_fts.rowid')
+                    ->whereRaw('task_events_fts MATCH ?', [$match])->orderByRaw('bm25(task_events_fts)')->pluck('task_events.task_id'),
+            ];
+        }
+
+        return array_values(array_unique($ids !== [] ? $ids : $this->containing($q)));
+    }
+
+    /** @return list<int> the tasks with exactly this text in title, description or notes */
+    private function containing(string $text): array
+    {
+        $needle = '%'.addcslashes($text, '\\%_').'%';
+
+        return Task::query()
+            ->whereRaw("title like ? escape '\\'", [$needle])
+            ->orWhereRaw("description like ? escape '\\'", [$needle])
+            ->orWhereExists(fn ($w) => $w->from('task_events')->whereColumn('task_events.task_id', 'tasks.id')->whereRaw("task_events.body like ? escape '\\'", [$needle]))
+            ->pluck('id')->all();
+    }
 
     private function next(User $user, ?string $projectKey): ?Task
     {

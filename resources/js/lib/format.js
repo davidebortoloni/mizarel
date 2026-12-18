@@ -32,7 +32,7 @@ export function taskEvent(event) {
     const words = { create: t('created the task'), note: t('left a note'), take: t('took the task'), archive: t('archived the task'), restore: t('restored the task') };
     const parts = words[event.event] ? [words[event.event]] : [];
     if (event.title) parts.push(t('changed the title, which was “:title”', { title: event.title[0] }));
-    if (event.descriptionBefore !== null) parts.push(t('changed the description'));
+    if (event.description) parts.push(t('changed the description'));
     if (event.status) parts.push(t('moved it from “:from” to “:to”', { from: STATUSES[event.status[0]], to: STATUSES[event.status[1]] }));
     if (event.assignee && event.event !== 'take') parts.push(event.assignee[1] ? t('assigned it to :name', { name: event.assignee[1] }) : t('left it assigned to nobody'));
     return { icon: TASK_ICONS[event.event] ?? 'edit', text: parts.join(', ') };
@@ -67,6 +67,11 @@ export function eventPhrase(event, kind) {
     };
 
     return phrases[kind === 'entry' ? 'entry' : 'document'][event] ?? event;
+}
+
+/** The icon and the words of a line of the activity, whatever it is about. */
+export function describe(event) {
+    return event.kind === 'task' ? taskEvent(event.change) : { icon: EVENTS[event.event]?.icon ?? 'edit', text: eventPhrase(event.event, event.kind) };
 }
 
 export const VERSION_EVENTS = {

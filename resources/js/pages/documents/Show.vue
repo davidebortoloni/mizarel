@@ -226,7 +226,7 @@ function archive(restore = false) {
             <div class="card">
                 <div class="card-title"><Icon name="backlink" size="sm" /> {{ t('Cited in') }}</div>
                 <ul v-if="citedBy.length" class="links-list">
-                    <li v-for="item in citedBy" :key="item.address"><Link :href="item.url" :title="item.title"><Icon name="backlink" size="sm" /> {{ item.address }}</Link></li>
+                    <li v-for="item in citedBy" :key="item.address"><Link :href="item.url" :title="item.title"><Icon :name="item.kind === 'task' ? 'board' : 'backlink'" size="sm" /> {{ item.address }}</Link></li>
                 </ul>
                 <p v-else class="hint" style="margin: 0">{{ t('No entry cites it.') }}</p>
             </div>
