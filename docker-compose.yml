@@ -31,6 +31,8 @@ services:
   mizarel:
     build: .
     image: mizarel:local
+    # Built here, never looked for on Docker Hub.
+    pull_policy: never
     ports:
       - "8080:8080"
     environment:
@@ -49,6 +51,7 @@ services:
   # Runs the nightly backup (and any other scheduled task).
   scheduler:
     image: mizarel:local
+    pull_policy: never
     command: ["php", "artisan", "schedule:work"]
     environment:
       <<: *settings
