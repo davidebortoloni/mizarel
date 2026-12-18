@@ -57,7 +57,7 @@ The first start builds the image; `docker compose up -d` returns when Mizarel is
 
 To look around with the memory and the board of an imaginary team, on an empty installation: `docker compose exec mizarel php artisan mizarel:demo`.
 
-To update: `git pull && docker compose up -d --build`.
+To update: `git pull && docker compose up -d --build`. What changed in each version, and whether it needs anything by hand, is in the [releases](https://github.com/davidebortoloni/mizarel/releases): to hear about new ones, choose Watch → Custom → Releases on GitHub.
 
 The containers run as the unprivileged user `mizarel` (uid 10001), and the server listens on port 8080 inside the container. A volume made by an older image, which ran as root, must be given to that user once (the container says so when it starts): `docker compose run --rm --user root --entrypoint chown mizarel -R 10001:10001 /data`.
 

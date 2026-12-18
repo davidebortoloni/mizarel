@@ -13,6 +13,6 @@ The memory and the work of a development team, shared with its AI agents: entrie
 - Writes that read first run inside `DB::transaction`: on SQLite it takes the write lock at its start (`App\Database\SQLiteConnection`), so two agents wait for each other.
 - The MCP server is `App\Mcp\Servers\MizarelServer` (route in `routes/ai.php`). A tool that writes sets `WRITES = true` in `MizarelTool`, so readers neither see it nor can call it.
 - The public demo (demo.mizarel.com) is this same code with `MIZAREL_DEMO=true`: `App\Http\Middleware\DemoMode` lets everyone in as a read-only visitor and refuses every write, `App\Services\DemoSite` makes the invented team again every night. A push to `main` also updates it.
-- One branch, `main`: commit and push there. No release branches, no merge scripts, no tags.
+- One branch, `main`: commit and push there. No release branches, no merge scripts. A version is a tag on `main` (`v1.2.0`) with a GitHub release that says what changed and whether updating needs anything by hand: made when the maintainer asks, with the tests green. New features raise the second number, fixes the third, and a change that asks people to do something raises the first.
 - Run `php artisan test` before every commit; page tests use `assertInertia`. Tests get a few example scopes from `Tests\TestCase`.
 - Full-text search: SQLite FTS5 tables `memory_entries_fts` and `documents_fts`, kept by triggers (`App\Support\FullText`); LIKE as fallback.

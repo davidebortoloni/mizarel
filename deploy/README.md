@@ -94,6 +94,8 @@ runuser -u www-data -- php artisan mizarel:backup
 bash /var/www/mizarel/deploy/update.sh
 ```
 
+What changed in each version, and whether it needs anything by hand, is in the [releases](https://github.com/davidebortoloni/mizarel/releases).
+
 The script pulls the branch the server is on, then runs `composer install`, the build of the interface (`npm ci` and `npm run build`), the migrations and the caches. The database and the files in `/var/lib/mizarel` are not touched.
 
 ## Documentation from your repositories
