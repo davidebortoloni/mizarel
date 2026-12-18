@@ -54,7 +54,11 @@ const importPrompt = `I want to bring into Mizarel, the shared memory of the dev
 7. Long things (specs, analyses, procedures many pages long) go in as a document with doc_write, not as an entry.
 
 8. At the end, tell me what you created, what you added and what you left out, and why.`;
-const connected = computed(() => props.existing?.lastUsedAt && Date.now() - new Date(props.existing.lastUsedAt) < 7 * 86400000);
+// A key expires after the days set by the installation (none: it never expires); 14 days before, the page says so.
+const expiresIn = computed(() => props.existing?.expiresAt ? new Date(props.existing.expiresAt) - Date.now() : null);
+const expired = computed(() => expiresIn.value !== null && expiresIn.value <= 0);
+const expiresSoon = computed(() => expiresIn.value !== null && expiresIn.value > 0 && expiresIn.value < 14 * 86400000);
+const connected = computed(() => !expired.value && props.existing?.lastUsedAt && Date.now() - new Date(props.existing.lastUsedAt) < 7 * 86400000);
 
 function newKey() {
     if (props.existing && !confirm(t('Create a new key? The current one stops working and will have to be replaced in your agent.'))) return;
@@ -88,12 +92,16 @@ function revoke() {
                 </div>
             </template>
             <template v-else>
+                <div v-if="expired || expiresSoon" class="notice"><Icon name="alert" /><div>{{ expired
+                    ? t('Your key expired on :date: your agent cannot connect. Create a new one.', { date: shortDate(existing.expiresAt) })
+                    : t('Your key expires on :date: create a new one before then.', { date: shortDate(existing.expiresAt) }) }}</div></div>
                 <div class="status-line" style="margin-bottom: 14px">
                     <span :class="['pulse', { on: connected }]"></span>
                     <template v-if="existing">
                         {{ existing.lastUsedAt
                             ? t('Key created on :created, last used on :used.', { created: shortDate(existing.createdAt), used: fullDate(existing.lastUsedAt) })
                             : t('Key created on :created, not used yet.', { created: shortDate(existing.createdAt) }) }}
+                        <template v-if="!expired && !expiresSoon">{{ existing.expiresAt ? t('It expires on :date.', { date: shortDate(existing.expiresAt) }) : t('It never expires.') }}</template>
                     </template>
                     <template v-else>{{ t("You don't have a key yet.") }}</template>
                 </div>

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -24,7 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
 
-        $middleware->web(append: [EnsureUserIsActive::class, SetLocale::class, HandleInertiaRequests::class]);
+        // AuthenticateSession: a session (or a «remember me» cookie) made with an old password is logged out,
+        // so changing the password ends the other sessions of the person (see User::changePassword).
+        $middleware->web(append: [AuthenticateSession::class, EnsureUserIsActive::class, SetLocale::class, HandleInertiaRequests::class]);
 
         // On every answer, also when no nginx sits in front (Docker, artisan serve).
         $middleware->append(SecurityHeaders::class);

@@ -26,7 +26,7 @@
     <a href="#start">{{nav_start}}</a>
   </nav>
   <label class="lang"><span class="sr">{{switch_label}}</span>
-    <select onchange="document.cookie='lang='+this.value.replaceAll('/','')+';path=/;max-age=31536000;samesite=lax';location.href=this.value">
+    <select onchange="document.cookie='lang='+this.selectedOptions[0].dataset.lang+';path=/;max-age=31536000;samesite=lax';location.href=this.value">
       {{language_options}}
     </select>
   </label>

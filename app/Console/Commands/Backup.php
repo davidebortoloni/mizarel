@@ -7,9 +7,11 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
 use Throwable;
 use ZipArchive;
 
@@ -18,6 +20,9 @@ use ZipArchive;
  * copy made with VACUUM INTO while the app keeps running) and `files/` (the
  * uploaded documents), uploaded to the `backups` disk, a private folder of an
  * S3-compatible storage. The oldest copies beyond --keep are deleted.
+ *
+ * With MIZAREL_BACKUP_PASSWORD set, every file in the zip is encrypted with
+ * AES-256: `7z x` opens it and asks for the password (`unzip` cannot).
  *
  * To restore: download a zip, put `database.sqlite` where DB_DATABASE points
  * and the content of `files/` in MIZAREL_FILES_ROOT, owned by the web user.
@@ -34,6 +39,20 @@ class Backup extends Command
             return self::FAILURE;
         }
 
+        $password = (string) config('mizarel.backup_password');
+
+        if ($password !== '' && ! ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256)) {
+            $this->error('MIZAREL_BACKUP_PASSWORD is set, but the PHP zip extension here cannot encrypt with AES-256 (libzip built without encryption). No backup was made.');
+
+            return self::FAILURE;
+        }
+
+        if ($password === '') {
+            $warning = 'The backup is NOT encrypted: whoever can read the bucket gets the database (password and key hashes, sessions). Set MIZAREL_BACKUP_PASSWORD to encrypt it.';
+            $this->warn($warning);
+            Log::warning($warning);
+        }
+
         $work = sys_get_temp_dir().'/mizarel-backup-'.bin2hex(random_bytes(4));
         mkdir($work, 0700);
         $database = "{$work}/database.sqlite";
@@ -47,7 +66,14 @@ class Backup extends Command
             $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
             $zip->addFile($database, 'database.sqlite');
             $files = $this->addDocuments($zip);
-            $zip->close();
+
+            if ($password !== '') {
+                $this->encrypt($zip, $password);
+            }
+
+            if (! $zip->close()) {
+                throw new RuntimeException('Cannot write the zip: '.$zip->getStatusString());
+            }
 
             $stream = fopen($zipPath, 'rb');
             Storage::disk('backups')->writeStream($name, $stream);
@@ -92,6 +118,16 @@ class Backup extends Command
         }
 
         return $count;
+    }
+
+    /** Marks every entry to be encrypted with AES-256 when the zip is written. */
+    private function encrypt(ZipArchive $zip, string $password): void
+    {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            if (! $zip->setEncryptionIndex($i, ZipArchive::EM_AES_256, $password)) {
+                throw new RuntimeException('Cannot encrypt '.$zip->getNameIndex($i).': '.$zip->getStatusString());
+            }
+        }
     }
 
     /** Keeps the newest $keep backups (the names sort by date). */

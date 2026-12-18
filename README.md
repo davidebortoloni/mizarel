@@ -54,6 +54,8 @@ Open http://localhost:8080 and sign in with the temporary password the last comm
 
 To update: `git pull && docker compose up -d --build`.
 
+The containers run as the unprivileged user `mizarel` (uid 10001), and the server listens on port 8080 inside the container. A volume made by an older image, which ran as root, must be given to that user once (the container says so when it starts): `docker compose run --rm --user root --entrypoint chown mizarel -R 10001:10001 /data`.
+
 ## Install on a server
 
 A classic installation with nginx, PHP-FPM and Let's Encrypt is described in [deploy/README.md](deploy/README.md).
@@ -83,8 +85,11 @@ Besides Laravel's own variables, in `.env`:
 | `MIZAREL_FILES_ROOT` | Where uploaded files are kept (empty: `storage/app/private`) |
 | `MIZAREL_TICKET_URL` | Ticket links, with `{id}` in place of the number (for example `https://redmine.example.com/issues/{id}`) |
 | `MIZAREL_REPO_REMOTE`, `MIZAREL_REPO_FILE_URL` | Where repositories are cloned from and where a file is shown on the web (see `config/mizarel.php`) |
+| `MIZAREL_KEY_DAYS` | How many days a personal key for agents works after it is created (default 365; `0`: it never expires) |
+| `MIZAREL_CSP_IMG_SRC` | Other sites the pictures in entries may come from, space separated (for example `https://wiki.example.com`). Empty: only pictures kept in Mizarel are shown |
 | `MIZAREL_SOURCE_URL` | The link to the source code shown in the interface (point it to your fork if you change Mizarel) |
 | `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT`, `MIZAREL_BACKUP_PREFIX` | Nightly backup to an S3-compatible storage (AWS S3, Cloudflare R2, DigitalOcean Spaces and the like) |
+| `MIZAREL_BACKUP_PASSWORD` | Encrypts every file of the backup zip with AES-256 (recommended: the zip holds password hashes and sessions). Empty: the backup is not encrypted and the command warns about it |
 
 The language of the memory is chosen by an admin on the People page.
 

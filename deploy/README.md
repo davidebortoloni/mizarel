@@ -112,8 +112,12 @@ bash /var/www/mizarel/deploy/repo-docs.sh
 
 Every night at 03:15 `mizarel:backup` copies a zip with `database.sqlite` and `files/` to the S3 storage, in the private folder set by `MIZAREL_BACKUP_PREFIX`. The last 30 copies are kept.
 
+The zip holds password hashes, key hashes and sessions: set `MIZAREL_BACKUP_PASSWORD` in `.env` and every file in it is encrypted with AES-256 (without it the command warns that the backup is not encrypted). Keep the password somewhere other than the server: without it the backups cannot be opened.
+
 To restore:
-1. Download the zip.
+1. Download the zip. If it is encrypted, open it with `7z x mizarel-….zip` (package `7zip` or `p7zip-full`), which asks for the password; `unzip` cannot open AES zips.
 2. Put `database.sqlite` in `/var/lib/mizarel/`.
 3. Put the content of `files/` in `/var/lib/mizarel/files/`.
 4. Run `chown -R www-data:www-data /var/lib/mizarel`.
+
+With Docker the same files go in `/data` of the `mizarel-data` volume (for example with `docker compose cp`), and then belong to uid 10001: `docker compose run --rm --user root --entrypoint chown mizarel -R 10001:10001 /data`.

@@ -9,3 +9,8 @@ Schedule::command('mizarel:backup')
     ->timezone(config('mizarel.timezone'))
     ->withoutOverlapping()
     ->when(fn () => filled(config('filesystems.disks.backups.bucket')));
+
+// Personal keys that expired more than 30 days ago are deleted (they already stopped working).
+Schedule::command('sanctum:prune-expired --hours=720')
+    ->dailyAt('03:45')
+    ->timezone(config('mizarel.timezone'));

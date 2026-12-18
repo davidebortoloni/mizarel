@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MemoryEntry;
 use App\Models\Scope;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
@@ -17,13 +18,16 @@ class BackupTest extends TestCase
 {
     private string $databaseFile;
 
+    /** @var list<string> */
+    private array $temporary = [];
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->databaseFile = tempnam(sys_get_temp_dir(), 'mizarel').'.sqlite';
         touch($this->databaseFile);
-        config(['database.connections.sqlite.database' => $this->databaseFile]);
+        config(['database.connections.sqlite.database' => $this->databaseFile, 'mizarel.backup_password' => '']);
         $this->app['db']->purge('sqlite');
         $this->artisan('migrate', ['--force' => true]);
     }
@@ -31,7 +35,7 @@ class BackupTest extends TestCase
     protected function tearDown(): void
     {
         $this->app['db']->disconnect('sqlite');
-        foreach (glob($this->databaseFile.'*') as $file) {
+        foreach ([...glob($this->databaseFile.'*'), ...$this->temporary] as $file) {
             @unlink($file);
         }
 
@@ -61,21 +65,80 @@ class BackupTest extends TestCase
         $this->assertCount(2, $files);
         $this->assertContains('mizarel-2026-12-03-031500.zip', $files);
 
-        $new = collect($files)->first(fn ($f) => $f !== 'mizarel-2026-12-03-031500.zip');
-        $zipPath = tempnam(sys_get_temp_dir(), 'zip');
-        file_put_contents($zipPath, Storage::disk('backups')->get($new));
-        $zip = new ZipArchive;
-        $zip->open($zipPath);
+        $zip = $this->openBackup(collect($files)->first(fn ($f) => $f !== 'mizarel-2026-12-03-031500.zip'));
 
         $this->assertSame('pdf', $zip->getFromName('files/documents/1/v1-specifica.pdf'));
-        $copy = tempnam(sys_get_temp_dir(), 'db');
-        file_put_contents($copy, $zip->getFromName('database.sqlite'));
+        $copy = $this->temporaryFile($zip->getFromName('database.sqlite'));
         $zip->close();
 
         $pdo = new \PDO('sqlite:'.$copy);
         $this->assertSame('Solo con ./lint.sh', $pdo->query("select body from memory_entries where name = 'stile-codice'")->fetchColumn());
+    }
 
-        unlink($zipPath);
-        unlink($copy);
+    public function test_without_a_password_the_backup_warns_that_it_is_not_encrypted(): void
+    {
+        Storage::fake('backups');
+        Storage::fake('local');
+        Log::spy();
+
+        $this->artisan('mizarel:backup')
+            ->expectsOutputToContain('The backup is NOT encrypted')
+            ->assertSuccessful();
+
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'NOT encrypted'))->once();
+        $this->assertCount(1, Storage::disk('backups')->files());
+    }
+
+    public function test_with_a_password_every_file_is_encrypted_with_aes_256(): void
+    {
+        if (! ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256)) {
+            $this->markTestSkipped('The zip extension here cannot encrypt with AES-256.');
+        }
+
+        Storage::fake('backups');
+        Storage::fake('local');
+        Storage::disk('local')->put('documents/1/v1-specifica.pdf', 'pdf');
+        config(['mizarel.backup_password' => 'correct horse battery staple']);
+
+        $this->artisan('mizarel:backup')
+            ->doesntExpectOutputToContain('NOT encrypted')
+            ->assertSuccessful();
+
+        $zip = $this->openBackup(Storage::disk('backups')->files()[0]);
+        $this->assertSame(2, $zip->numFiles);
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $this->assertSame(ZipArchive::EM_AES_256, $zip->statIndex($i)['encryption_method'], $zip->getNameIndex($i));
+        }
+
+        // Without the password nothing can be read, with it everything can.
+        $this->assertFalse($zip->getFromName('files/documents/1/v1-specifica.pdf'));
+        $this->assertFalse($zip->getFromName('database.sqlite'));
+
+        $zip->setPassword('wrong password');
+        $this->assertFalse($zip->getFromName('files/documents/1/v1-specifica.pdf'));
+
+        $zip->setPassword('correct horse battery staple');
+        $this->assertSame('pdf', $zip->getFromName('files/documents/1/v1-specifica.pdf'));
+        $this->assertStringStartsWith('SQLite format 3', (string) $zip->getFromName('database.sqlite'));
+        $zip->close();
+    }
+
+    /** A zip of the fake backups disk, copied to a local file and opened. */
+    private function openBackup(string $name): ZipArchive
+    {
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($this->temporaryFile(Storage::disk('backups')->get($name))));
+
+        return $zip;
+    }
+
+    private function temporaryFile(string $content): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'mizarel-test');
+        file_put_contents($path, $content);
+        $this->temporary[] = $path;
+
+        return $path;
     }
 }

@@ -33,7 +33,8 @@ class InviteController extends Controller
 
         $data = $request->validate(['password' => ['required', 'confirmed', Password::min(10)]]);
 
-        $user->forceFill(['password' => $data['password'], 'invite_hash' => null, 'invite_expires_at' => null])->save();
+        // Also for a re-invite of someone who forgot the password: their other sessions end.
+        $user->forceFill(['invite_hash' => null, 'invite_expires_at' => null])->changePassword($data['password']);
         Auth::login($user, true);
         $request->session()->regenerate();
 

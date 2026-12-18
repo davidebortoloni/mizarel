@@ -60,6 +60,16 @@ class User extends Authenticatable
         return route('invite.show', $token);
     }
 
+    /**
+     * A new password ends every other session of the person: AuthenticateSession (web group)
+     * logs out the sessions made with the old one, and the new remember token stops the
+     * «remember me» cookies of the other devices. The caller logs the current device in again.
+     */
+    public function changePassword(string $password): void
+    {
+        $this->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+    }
+
     public static function findByInvite(string $token): ?self
     {
         return self::query()

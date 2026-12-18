@@ -31,7 +31,7 @@ const alternates = [
 ].join('\n');
 
 for (const lang of LANGS) {
-    const options = LANGS.map((l) => `<option value="${pathOf(l)}"${l === lang ? ' selected' : ''}>${texts[l].lang_name}</option>`).join('');
+    const options = LANGS.map((l) => `<option value="${pathOf(l)}" data-lang="${l}"${l === lang ? ' selected' : ''}>${texts[l].lang_name}</option>`).join('');
     const html = template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
         if (key === 'lang') return lang;
         if (key === 'path') return pathOf(lang);

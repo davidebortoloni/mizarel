@@ -12,7 +12,8 @@ use Inertia\Response;
 /**
  * «Connect your agent»: the personal key and what to paste in Cursor and
  * Claude. One key per person: making a new one revokes the old, so a lost key
- * is fixed by making another. The new key is shown once, right after.
+ * is fixed by making another. The new key is shown once, right after. It
+ * expires after `mizarel.key_days` days (Sanctum refuses it from then on).
  */
 class ConnectController extends Controller
 {
@@ -28,6 +29,7 @@ class ConnectController extends Controller
             'existing' => $existing ? [
                 'createdAt' => Present::date($existing->created_at),
                 'lastUsedAt' => Present::date($existing->last_used_at),
+                'expiresAt' => Present::date($existing->expires_at),
             ] : null,
         ]);
     }
@@ -36,7 +38,8 @@ class ConnectController extends Controller
     {
         $user = $request->user();
         $user->tokens()->where('name', self::TOKEN_NAME)->delete();
-        $token = $user->createToken(self::TOKEN_NAME, [User::MCP_ABILITY])->plainTextToken;
+        $days = (int) config('mizarel.key_days');
+        $token = $user->createToken(self::TOKEN_NAME, [User::MCP_ABILITY], $days > 0 ? now()->addDays($days) : null)->plainTextToken;
 
         return redirect()->route('connect')->with('new_token', $token);
     }

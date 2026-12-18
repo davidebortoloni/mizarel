@@ -14,10 +14,13 @@ Only the latest version on the `main` branch receives security fixes.
 
 ## What Mizarel does to protect your data
 
-- Personal keys for the MCP server are stored hashed; a new key revokes the old one, and deactivating a person revokes all their keys.
+- Personal keys for the MCP server are stored hashed and expire after a year (`MIZAREL_KEY_DAYS`); a new key revokes the old one, and deactivating a person revokes all their keys.
 - Readers' agents do not even see the tools that write.
 - Entries and documents are rendered with the HTML escaped and without `javascript:` links.
 - Uploaded files are always downloaded as attachments, with a policy that does not let them run scripts. Only PDFs and pictures are shown inside the page, with the content type set by Mizarel from the extension (never taken from the upload, never SVG) and `nosniff`; pictures also get that policy, PDFs are left to the browser's PDF viewer.
-- Pages cannot be framed by other sites.
+- Pages carry a Content Security Policy: only Mizarel's own scripts run (inline ones need the nonce of the request), no plugins, forms and frames only towards Mizarel, and pictures only from Mizarel unless you list other hosts in `MIZAREL_CSP_IMG_SRC`, so a picture in an entry cannot tell another site who reads it. Pages cannot be framed by other sites.
 - Login and invitations are rate limited; invitations are stored hashed, expire and work once.
+- Changing the password, or setting it from an invitation, logs out every other session and "remember me" cookie of that person.
+- Backups are encrypted with AES-256 when `MIZAREL_BACKUP_PASSWORD` is set; without it the backup command warns that they are not. They hold password and key hashes, so keep the bucket private either way.
+- The Docker image runs as an unprivileged user (uid 10001), with the code read-only for it.
 - Agents are told never to write passwords, keys or tokens into the memory, and documents mirrored from repositories are skipped when they look like they contain secrets.

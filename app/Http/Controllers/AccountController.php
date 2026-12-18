@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -27,7 +28,10 @@ class AccountController extends Controller
             'current_password.current_password' => __('The current password is not correct.'),
         ]);
 
-        $request->user()->update(['password' => $data['password']]);
+        $user = $request->user();
+        $user->changePassword($data['password']);
+        // This device stays in, with the new password in its session and a new «remember me» cookie if it had one.
+        Auth::login($user, $request->hasCookie(Auth::getRecallerName()));
 
         return back()->with('status', __('Password changed.'));
     }

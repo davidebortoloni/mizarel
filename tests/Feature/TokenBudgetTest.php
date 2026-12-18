@@ -89,7 +89,8 @@ class TokenBudgetTest extends TestCase
         $this->assertGreaterThan(500, $rows['(instructions)']);
         $this->assertGreaterThan(500, $rows['memory_context']);
 
-        $this->actingAs($user)->get('/activity')->assertInertia(fn (Page $page) => $page
+        // 'web': the /mcp requests above left `sanctum` as the default guard of this test app.
+        $this->actingAs($user, 'web')->get('/activity')->assertInertia(fn (Page $page) => $page
             ->where('usage.calls', 2)
             ->where('usage.people.0.name', 'Luca Bianchi')
             ->where('usage.people.0.tokens', fn (int $tokens) => $tokens > 300));

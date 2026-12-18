@@ -54,16 +54,52 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The same docker-compose.yml people use: the web container and the scheduler.
       - name: Build the image
-        run: docker build -t mizarel:ci .
+        run: docker compose build
 
       - name: Start it and check it answers
         run: |
-          docker run -d --name mizarel -p 8080:80 -e APP_URL=http://localhost:8080 mizarel:ci
+          docker compose up -d
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:8080/up >/dev/null; then break; fi
             sleep 2
           done
           curl -fsS -o /dev/null -w "login %{http_code}\n" http://localhost:8080/login
-          docker exec mizarel php artisan mizarel:user admin@example.com "First Admin" --role=admin > /dev/null
-          docker logs mizarel | tail -20
+          docker compose exec -T mizarel php artisan mizarel:user admin@example.com "First Admin" --role=admin > /dev/null
+
+      - name: Nothing runs as root
+        run: |
+          for service in mizarel scheduler; do
+            exec_uid=$(docker compose exec -T "$service" id -u)
+            main_uid=$(docker compose exec -T "$service" awk '/^Uid:/ { print $2 }' /proc/1/status)
+            echo "$service: commands run as uid $exec_uid, the main process as uid $main_uid"
+            test "$exec_uid" != 0
+            test "$main_uid" != 0
+          done
+          # The code is read-only for that user, storage/ and bootstrap/cache are not; the key is private.
+          docker compose exec -T mizarel sh -c 'test ! -w /app/app && test ! -w /app/vendor && test ! -w /app/public && test -w /app/storage/logs && test -w /app/bootstrap/cache'
+          docker compose exec -T mizarel sh -c 'test "$(stat -c %a /data/app-key)" = 600'
+          # The zip extension of the image can encrypt the backup.
+          docker compose exec -T scheduler php -r 'exit(ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256) ? 0 : 1);'
+
+      - name: The data survives a restart
+        run: |
+          key_before=$(docker compose exec -T mizarel sha256sum /data/app-key)
+          docker compose down
+          docker compose up -d
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/up >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS -o /dev/null http://localhost:8080/login
+          key_after=$(docker compose exec -T mizarel sha256sum /data/app-key)
+          test "$key_before" = "$key_after"
+          # The user made before the restart is still in the database.
+          out=$(docker compose exec -T mizarel php artisan mizarel:user admin@example.com "First Admin" --role=admin 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q "already exists"
+
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 40

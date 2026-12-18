@@ -9,11 +9,15 @@ return [
     // to its users over a network, modified, to let them get the code: point this to your fork.
     'source_url' => env('MIZAREL_SOURCE_URL', 'https://github.com/davidebortoloni/mizarel'),
 
+    // Other sites the pictures in entries and documents may come from, space separated
+    // (for example https://wiki.example.com). Empty: only pictures kept in Mizarel are shown.
+    'csp_img_src' => env('MIZAREL_CSP_IMG_SRC', ''),
+
     // Where «#2754» in an entry points to: a link with {id} in place of the number, for example
     // https://redmine.example.com/issues/{id} or https://github.com/acme/app/issues/{id}. Empty: no links.
     'ticket_url' => env('MIZAREL_TICKET_URL', ''),
 
-    // After how many days an entry that nobody touched or confirmed shows up in «Da rivedere».
+    // After how many days an entry that nobody touched or confirmed shows up in «To review».
     'review_after_days' => [
         'project' => (int) env('MIZAREL_REVIEW_PROJECT_DAYS', 45),
         'default' => (int) env('MIZAREL_REVIEW_DAYS', 180),
@@ -21,6 +25,12 @@ return [
 
     // How long an invitation link stays valid.
     'invite_days' => (int) env('MIZAREL_INVITE_DAYS', 7),
+
+    // How many days a personal key for agents works after it is created; 0: it never expires.
+    'key_days' => (int) env('MIZAREL_KEY_DAYS', 365),
+
+    // The password that encrypts the nightly backup zip with AES-256. Empty: the backup is not encrypted.
+    'backup_password' => env('MIZAREL_BACKUP_PASSWORD', ''),
 
     /*
     | The documentation kept in the team's repositories, mirrored every night

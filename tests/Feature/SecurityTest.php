@@ -74,6 +74,31 @@ class SecurityTest extends TestCase
         $this->postJson('/mcp', self::INITIALIZE)->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
+    public function test_pages_allow_only_their_own_scripts_and_pictures(): void
+    {
+        $response = $this->get('/login')->assertOk();
+        $policy = $response->headers->get('Content-Security-Policy');
+
+        // The inline theme script carries the nonce of this answer, and only scripts with it may run inline.
+        preg_match('/<script nonce="([^"]+)">/', $response->getContent(), $match);
+        $this->assertNotEmpty($match[1] ?? null);
+        $this->assertStringContainsString("script-src 'self' 'nonce-{$match[1]}'", $policy);
+        $this->assertStringNotContainsString('unsafe-eval', $policy);
+        $this->assertStringContainsString("img-src 'self' data: blob:;", $policy);
+        $this->assertStringContainsString("object-src 'none'", $policy);
+        $this->assertStringContainsString("frame-ancestors 'self'", $policy);
+
+        // A new nonce every time.
+        $this->assertStringNotContainsString($match[1], $this->get('/login')->headers->get('Content-Security-Policy'));
+
+        // Pictures from other sites only when the installation lists them.
+        config(['mizarel.csp_img_src' => 'https://wiki.example.com']);
+        $this->assertStringContainsString("img-src 'self' data: blob: https://wiki.example.com", $this->get('/login')->headers->get('Content-Security-Policy'));
+
+        // The MCP endpoint answers JSON: no page policy there.
+        $this->assertFalse($this->postJson('/mcp', self::INITIALIZE)->headers->has('Content-Security-Policy'));
+    }
+
     public function test_files_cannot_run_scripts_in_the_origin(): void
     {
         Storage::fake('local');
