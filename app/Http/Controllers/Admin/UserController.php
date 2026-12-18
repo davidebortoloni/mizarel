@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MemoryEntry;
 use App\Models\User;
+use App\Services\Tasks\TaskStore;
 use App\Support\Locales;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,7 @@ class UserController extends Controller
         return $this->withInvite($user);
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user, TaskStore $tasks): RedirectResponse
     {
         $data = $request->validate([
             'role' => ['required', Rule::in(User::ROLES)],
@@ -77,6 +78,11 @@ class UserController extends Controller
 
         if (! $active) {
             $user->tokens()->delete();
+        }
+
+        // Whoever cannot write any more cannot finish their tasks: they go back to the team.
+        if (! $active || ! $user->canWrite()) {
+            $tasks->release($user, $request->user()->name, $request->user());
         }
 
         return back()->with('status', __('Updated: :name.', ['name' => $user->name]));

@@ -43,6 +43,11 @@ class Scope extends Model
         return $this->hasMany(Document::class);
     }
 
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
     /** This scope and its sub-scopes: what a list filtered on it shows. */
     public function withChildrenIds(): array
     {

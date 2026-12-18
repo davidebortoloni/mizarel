@@ -2,6 +2,7 @@
 
 namespace App\Services\Memory;
 
+use App\Models\Project;
 use App\Models\Scope;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -65,6 +66,12 @@ class ScopeStore
 
         if ($scope->entries_count + $scope->documents_count > 0) {
             throw new HttpException(409, __('the scope :key still has :entries entries and :documents documents (archived ones included): first move them to another scope', ['key' => $scope->key, 'entries' => $scope->entries_count, 'documents' => $scope->documents_count]));
+        }
+
+        $projects = Project::query()->where('scope_id', $scope->id)->orderBy('key')->pluck('key');
+
+        if ($projects->isNotEmpty()) {
+            throw new HttpException(409, __('the scope :key is the one of the projects :projects (archived ones included): first give them another scope', ['key' => $scope->key, 'projects' => $projects->implode(', ')]));
         }
 
         $mirrored = collect(config('mizarel.repository_docs.repositories', []))->filter(fn ($repo) => ($repo['scope'] ?? null) === $scope->key)->keys();
