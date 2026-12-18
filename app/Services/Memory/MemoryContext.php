@@ -281,7 +281,7 @@ class MemoryContext
 
         $lines = [
             '# Mizarel, the shared memory of the team',
-            'The shared memory of the development team: ways of working, decisions, state of the work, references, technical instructions for the projects, documents. Everyone\'s agents read it and write it.',
+            'The shared memory of the development team: ways of working, decisions, state of the work, references, technical instructions for the projects, documents. And its work: projects and tasks. Everyone\'s agents read it and write it.',
         ];
 
         if ($user !== null) {

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('memory_context')]
-#[Description('The starting point of Mizarel, the shared memory of the development team: how it works, the entries to always know, and the index of the entries and documents of the scope (the other scopes only counted). Call it once at the start of a work conversation, with the scope of the project (for example backend, media, frontend) if you know it.')]
+#[Description('The starting point of Mizarel, the shared memory of the development team: how it works, the entries to always know, the open tasks of your person, and the index of the entries and documents of the scope (the other scopes only counted). Call it once at the start of a work conversation, with the scope of the project (for example backend, media, frontend) if you know it.')]
 #[IsReadOnly]
 class MemoryContextTool extends MizarelTool
 {

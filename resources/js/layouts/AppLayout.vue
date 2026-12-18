@@ -74,7 +74,7 @@ watch(() => page.url, () => {
         <aside class="sidebar">
             <Link class="brand" href="/">
                 <Logo />
-                <span>Mizarel<small>{{ t("the team's memory") }}</small></span>
+                <span>Mizarel<small>{{ t('memory and work') }}</small></span>
             </Link>
 
             <form class="side-search" role="search" @submit.prevent="submitSearch">

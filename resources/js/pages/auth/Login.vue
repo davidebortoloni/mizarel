@@ -25,7 +25,7 @@ const setLocale = (value) => router.post('/locale', { locale: value }, { preserv
         <div class="login">
             <Logo class="logo-big" />
             <h1>Mizarel</h1>
-            <p class="sub">{{ t('The shared memory of the development team') }}</p>
+            <p class="sub">{{ t('The memory and the work of the development team') }}</p>
 
             <div v-if="errors.length" class="errors"><Icon name="alert" /><div>{{ errors[0] }}</div></div>
 

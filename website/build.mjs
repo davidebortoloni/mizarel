@@ -20,7 +20,7 @@ for (const lang of LANGS) {
 
 const escapeAttr = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 // Texts may hold a <strong>; attributes (title, description) never do.
-const ATTRIBUTES = new Set(['meta_title', 'meta_description']);
+const ATTRIBUTES = new Set(['meta_title', 'meta_description', 'shot_alt']);
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
@@ -46,7 +46,7 @@ for (const lang of LANGS) {
     fs.writeFileSync(out, html);
 }
 
-for (const file of ['site.css', 'logo.svg', 'favicon.svg', 'og.png', 'robots.txt']) {
+for (const file of ['site.css', 'logo.svg', 'favicon.svg', 'og.png', 'board.webp', 'robots.txt']) {
     if (fs.existsSync(path.join(here, 'public', file))) fs.copyFileSync(path.join(here, 'public', file), path.join(dist, file));
 }
 fs.copyFileSync(path.join(here, 'site.css'), path.join(dist, 'site.css'));

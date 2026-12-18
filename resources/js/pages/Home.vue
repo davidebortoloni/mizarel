@@ -38,10 +38,10 @@ const search = () => q.value.trim() && router.get('/search', { q: q.value.trim()
     <section class="hero">
         <Logo class="logo-big" />
         <h1>{{ greeting }}</h1>
-        <p>{{ t('The shared memory of the development team: what we know about projects, servers and the way we work, written by us and by our agents.') }}</p>
+        <p>{{ t('What the team knows and what it is working on, kept up to date by us and by our agents.') }}</p>
         <form class="big-search" role="search" @submit.prevent="search">
             <Icon name="search" />
-            <input v-model="q" type="search" :placeholder="t('Search for an entry, a document, a ticket, an address like general/code-style…')" autofocus>
+            <input v-model="q" type="search" :placeholder="t('Search for a task, an entry, a document, an address like general/code-style…')" autofocus>
         </form>
     </section>
 

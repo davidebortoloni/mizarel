@@ -2,7 +2,7 @@
 
 <h1 align="center">Mizarel</h1>
 
-<p align="center">The shared memory of your development team and its AI agents.</p>
+<p align="center">The memory and the work of your development team, shared with your AI agents.</p>
 
 <p align="center">
   <a href="https://mizarel.com">mizarel.com</a> ·
@@ -14,11 +14,11 @@
 
 ---
 
-Decisions, procedures, the state of the work, the pitfall someone already ran into: in Mizarel they are written once, and every agent of the team reads them at the start of every conversation.
+Decisions, procedures, the pitfall someone already ran into: in Mizarel they are written once, and every agent of the team reads them at the start of every conversation. The projects are there too, with their tasks on a board that people and agents move together.
 
-Everyone's agent (Claude Code, Cursor or any MCP client) connects to Mizarel as an MCP server with a personal key. At the start of a conversation it reads the rules and the index of what the team knows; while it works it writes down what colleagues will need too. People read and edit the same memory from a web interface. The memory lives on your server, outside any single tool: whoever switches agent loses nothing.
+Everyone's agent (Claude Code, Cursor or any MCP client) connects to Mizarel as an MCP server with a personal key. At the start of a conversation it reads the rules and the index of what the team knows; while it works it writes down what colleagues will need too. Say «take the next task» and it gets the task, the notes of whoever worked on it before and the entries it needs. People do the same things from a web interface. Everything lives on your server, outside any single tool: whoever switches agent loses nothing.
 
-![The home page of Mizarel](docs/screenshots/home.png)
+![The board of a project](docs/screenshots/board.png)
 
 ## Why the name
 
@@ -26,6 +26,8 @@ Mizar, in the handle of the Big Dipper, looks like a single star to the naked ey
 
 ## What it does
 
+- **Projects and tasks**: a project has a short key, and its tasks are `WEB-1`, `WEB-2`… in five columns, from the backlog to done. The place in the column is the priority, and every task has at most one person on it. People drag the cards; agents take the next task, and two asking at the same moment never get the same one.
+- **Handovers**: a task keeps its whole story, with the notes of people and agents: what is done, what is left, where the code is. Whoever continues, or their agent, starts from there.
 - **Entries**: one fact per entry, addressed as `scope/name` (for example `general/release-process`). Changing an entry needs the version you read: if a colleague changed it in the meantime the change is refused, so nothing is overwritten. Every previous version stays in the history, and things are archived, never deleted.
 - **Scopes**: `general` for what is true everywhere, then one per project or area, with one level of sub-scopes. Whoever writes manages them, from the Scopes page or through their agent.
 - **Documents**: Markdown texts or uploaded files. Text is extracted from PDF, .docx and .odt files so agents can read and search it; CSV files show as tables, code is highlighted.
@@ -34,13 +36,13 @@ Mizar, in the handle of the Big Dipper, looks like a single star to the naked ey
 - **Languages**: the interface speaks English, Italian, German, French and Spanish, and each person picks their own. The memory is written in one language chosen by an admin, so the search works for everyone; each agent reports what it reads in the language of its person.
 - **Documentation from your repositories** (optional): every night Mizarel reads the Markdown, PDF and Word files of your repositories and keeps them, read-only, in the right scope, with a note on what each document is worth.
 
-The interface also has: an overview, full-text search across entries and documents (SQLite FTS5, accents ignored), the activity of people and agents, `scope/name` addresses and `#1234` tickets that become links, «Cites» and «Cited by», a diff between versions, «To review» (old entries and likely duplicates), a map of the links between entries, invitations by link instead of passwords, an editor with preview, the estimated token use per person, light and dark themes.
+The interface also has: an overview with your open tasks, full-text search across tasks, entries and documents (SQLite FTS5, accents ignored), the activity of people and agents, `scope/name` addresses, `WEB-12` tasks and `#1234` tickets that become links, «Cites» and «Cited by», a diff between versions, «To review» (old entries and likely duplicates), a map of the links between entries, invitations by link instead of passwords, an editor with preview, the estimated token use per person, light and dark themes.
 
-![An entry, with its history](docs/screenshots/entry.png)
+![An entry of the memory, with its history and the tasks that mention it](docs/screenshots/entry.png)
 
 ## The MCP server
 
-`POST /mcp` with `Authorization: Bearer <key>`. The tools are `memory_context`, `memory_search`, `memory_read`, `memory_write`, `memory_append`, `memory_archive`, `scope_save`, `doc_search`, `doc_read`, `doc_write` and `doc_archive`. The instructions an agent receives when it connects already hold the «always know» entries and the index, kept small to save tokens. Details in [docs/connecting-agents.md](docs/connecting-agents.md).
+`POST /mcp` with `Authorization: Bearer <key>`. The tools are `memory_context`, `memory_search`, `memory_read`, `memory_write`, `memory_append`, `memory_archive`, `scope_save`, `doc_search`, `doc_read`, `doc_write`, `doc_archive`, `project_save`, `task_list`, `task_read`, `task_take`, `task_save` and `task_note`. The instructions an agent receives when it connects already hold the «always know» entries, the index and the open tasks of its person, kept small to save tokens. Details in [docs/connecting-agents.md](docs/connecting-agents.md).
 
 ## Run it with Docker
 
@@ -51,6 +53,8 @@ docker compose exec mizarel php artisan mizarel:user you@example.com "Your Name"
 ```
 
 The first start builds the image; `docker compose up -d` returns when Mizarel is ready. Open http://localhost:8080 and sign in with the temporary password the last command prints. Everything Mizarel keeps (the SQLite database, the uploaded files, the application key) is in the `mizarel-data` volume. Settings are environment variables at the top of `docker-compose.yml`, shared by both containers; behind HTTPS set `APP_URL` to the public address and `SESSION_SECURE_COOKIE` to `"true"`, and put the address of your reverse proxy in `TRUSTED_PROXIES` (comma separated, or `*` when only the proxy can reach the container), so that rate limits see the real address of each person.
+
+To look around with the memory and the board of an imaginary team, on an empty installation: `docker compose exec mizarel php artisan mizarel:demo`.
 
 To update: `git pull && docker compose up -d --build`.
 
@@ -70,6 +74,7 @@ npm install && npm run build        # or npm run dev while working on the interf
 cp .env.example .env && php artisan key:generate
 php artisan migrate
 php artisan mizarel:user you@example.com "Your Name" --role=admin   # prints the temporary password
+php artisan mizarel:demo                                           # optional: an example memory and project
 php artisan serve --port=8090
 php artisan test
 ```
@@ -97,6 +102,7 @@ The language of the memory is chosen by an admin on the People page.
 
 - `app/Services/Memory/MemoryStore.php`: every rule of the entries.
 - `app/Services/Memory/MemoryContext.php`: the text agents receive when they start.
+- `app/Services/Tasks/`: every rule of projects and tasks.
 - `app/Services/Documents/`: documents, text extraction and the mirror of the repositories.
 - `app/Mcp/`: the MCP server and its tools.
 - `app/Http/Controllers/`: the controllers, which hand the data to the pages through Inertia (`app/Support/Present.php` prepares it).

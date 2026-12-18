@@ -1,6 +1,6 @@
 # Mizarel
 
-A shared memory for a development team and its AI agents: entries (`scope/name`) and documents that the team's agents read and write through an MCP server. See README.md for what it does and how to run it.
+The memory and the work of a development team, shared with its AI agents: entries (`scope/name`), documents, projects and tasks that people use from the web and agents through an MCP server. See README.md for what it does and how to run it.
 
 ## Rules for working on this code
 

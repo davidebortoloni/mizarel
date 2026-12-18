@@ -11,7 +11,7 @@ const props = defineProps({ users: Array, roles: Array, invite: Object, memoryLa
 
 // The message to paste in Teams along with the link.
 const inviteMessage = computed(() => props.invite
-    ? `${t('Hi :name, I added you to Mizarel, the shared memory of the development team: with this link you choose your password and connect your agent (valid until :date).', { name: props.invite.name.split(' ')[0], date: shortDate(props.invite.expiresAt) })}\n${props.invite.url}`
+    ? `${t('Hi :name, I added you to Mizarel, where our team and its agents keep what we know and what we are working on: with this link you choose your password and connect your agent (valid until :date).', { name: props.invite.name.split(' ')[0], date: shortDate(props.invite.expiresAt) })}\n${props.invite.url}`
     : '');
 const me = computed(() => usePage().props.auth.user);
 

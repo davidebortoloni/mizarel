@@ -6,22 +6,24 @@ use App\Models\MemoryEntry;
 use App\Services\Documents\DocumentStore;
 use App\Services\Memory\MemoryStore;
 use App\Services\Memory\ScopeStore;
+use App\Services\Tasks\ProjectStore;
+use App\Services\Tasks\TaskStore;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Fills an empty installation with the memory of an imaginary team, in
- * English, to see what Mizarel looks like before writing your own.
+ * Fills an empty installation with the memory and a project of an imaginary
+ * team, in English, to see what Mizarel looks like before writing your own.
  * It refuses to run if there are entries already.
  */
 #[Signature('mizarel:demo {--force : add the examples even if there are entries already}')]
-#[Description('Fill an empty Mizarel with example scopes, entries and documents')]
+#[Description('Fill an empty Mizarel with example scopes, entries, documents and a project')]
 class Demo extends Command
 {
     private const AUTHOR = 'demo';
 
-    public function handle(ScopeStore $scopes, MemoryStore $memory, DocumentStore $documents): int
+    public function handle(ScopeStore $scopes, MemoryStore $memory, DocumentStore $documents, ProjectStore $projects, TaskStore $tasks): int
     {
         if (MemoryEntry::query()->exists() && ! $this->option('force')) {
             $this->error('There are entries already: the examples are meant for an empty Mizarel (use --force to add them anyway).');
@@ -95,8 +97,43 @@ MD],
             'body' => "# API v2: proposal\n\nA proposal, not a decision (see backend/decision-postgres-json for what was decided).\n\n## Problems of v1\n\n- Pagination by page number breaks when orders arrive during a sync.\n- Errors have three different shapes.\n\n## What v2 would do\n\n- Cursor pagination everywhere.\n- One error format, with a code and a human message.\n",
         ], self::AUTHOR, null);
 
-        $this->info('Added 3 scopes, '.count($entries).' entries and 1 document. Open the home page to see them.');
+        $count = $this->project($projects, $tasks);
+
+        $this->info('Added 3 scopes, '.count($entries)." entries, 1 document and a project with {$count} tasks. Open the home page to see them.");
 
         return self::SUCCESS;
+    }
+
+    /** A project halfway through, its tasks shared among the people there are. */
+    private function project(ProjectStore $projects, TaskStore $tasks): int
+    {
+        $projects->save(['key' => 'APP', 'name' => 'Mobile app', 'description' => 'The new app for our customers: orders, invoices, notifications.', 'scope' => 'web']);
+
+        $people = $tasks->people();
+        // Nobody to assign to while there are no accounts: the tasks are free.
+        $person = fn (?int $n) => $n === null || $people->isEmpty() ? null : $people[$n % $people->count()];
+
+        // Title, status, whose, description.
+        $examples = [
+            ['Push notifications when an order ships', 'todo', 1, "Tell the customer when the order leaves the warehouse, with the tracking link.\n\nThe shipping date comes from the nightly import, see backend/order-sync.\n\n**Finished when** it works with the app closed, on iOS and Android."],
+            ['Empty states for the first visit', 'todo', null, 'What the screens say before there is any order or invoice.'],
+            ['Translate the onboarding', 'todo', 0, 'All the texts, in every language: the release checklist is web/release-checklist.'],
+            ['Order list, with what changed since the last visit', 'doing', 2, "Show the orders of the last 90 days, newest first.\n\nThe data comes from the nightly job, see backend/order-sync: until the job has run the list can be a day behind, so say when it was updated.\n\n**Finished when** the list opens in under a second with 2,000 orders."],
+            ['Login with the company account', 'doing', 0, 'Single sign-on for the customers who ask for it. Try it on staging first (general/environments).'],
+            ['Dates wrong on Safari', 'review', 1, 'In the order details the date says «Invalid Date». Probably web/pitfall-safari-dates again.'],
+            ['Dark theme', 'backlog', null, ''],
+            ['Export the invoices as PDF', 'backlog', null, ''],
+            ['Project setup', 'done', 2, ''],
+            ['App icon', 'done', 1, ''],
+        ];
+
+        foreach ($examples as [$title, $status, $who, $description]) {
+            $tasks->create('APP', ['title' => $title, 'status' => $status, 'description' => $description, 'assignee' => $person($who)], self::AUTHOR, null);
+        }
+
+        $tasks->note('APP-4', "Branch `order-list`, pull request open.\n\n- Done: the list, paging, pull to refresh.\n- Left: the «updated at» line and the test with 2,000 orders.", self::AUTHOR, null);
+        $tasks->note('APP-6', 'Fixed in the date picker, the same cause as last time. To check on an older iPhone.', self::AUTHOR, null);
+
+        return count($examples);
     }
 }

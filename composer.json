@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "davidebortoloni/mizarel",
     "type": "project",
-    "description": "A shared memory for a development team and its AI agents, over MCP.",
+    "description": "The memory and the work of a development team, shared with its AI agents over MCP.",
     "keywords": ["mcp", "memory", "ai-agents", "laravel"],
     "license": "AGPL-3.0-only",
     "require": {
