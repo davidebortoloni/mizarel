@@ -13,6 +13,10 @@
 #
 # Locally, for a try: MIZAREL_APP=. MIZAREL_DATA=/tmp/mizarel-data MIZAREL_WEB_USER= bash deploy/repo-docs.sh
 set -uo pipefail
+
+# Cron gives only /usr/bin:/bin, and runuser is in /usr/sbin.
+export PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin"
+
 # A path of a repository is a path, never a pathspec with magic (`:(glob)…`).
 export GIT_LITERAL_PATHSPECS=1
 
