@@ -6,6 +6,27 @@
 # then open http://localhost:8080 and sign in with the temporary password it printed.
 # Behind HTTPS, set APP_URL to the public address and SESSION_SECURE_COOKIE to "true".
 
+# The settings, the same for both containers.
+x-settings: &settings
+  APP_URL: http://localhost:8080
+  SESSION_SECURE_COOKIE: "false"
+  # Behind a reverse proxy: its address (or "*"), so rate limits see each person.
+  TRUSTED_PROXIES: ""
+  # Time zone of the dates agents read and of the nightly backup.
+  MIZAREL_TIMEZONE: UTC
+  # Days a personal key for agents works after it is created (0: it never expires).
+  MIZAREL_KEY_DAYS: "365"
+  # Optional: «#1234» in an entry becomes a link to the ticket ({id} is the number).
+  MIZAREL_TICKET_URL: ""
+  # Optional: nightly backup to an S3-compatible storage.
+  STORAGE_KEY: ""
+  STORAGE_SECRET: ""
+  STORAGE_BUCKET: ""
+  STORAGE_REGION: us-east-1
+  STORAGE_ENDPOINT: ""
+  # Encrypts the backup zip with AES-256.
+  MIZAREL_BACKUP_PASSWORD: ""
+
 services:
   mizarel:
     build: .
@@ -13,26 +34,16 @@ services:
     ports:
       - "8080:8080"
     environment:
-      APP_URL: http://localhost:8080
-      SESSION_SECURE_COOKIE: "false"
-      # Behind a reverse proxy: its address (or "*"), so rate limits see each person.
-      TRUSTED_PROXIES: ""
-      # Time zone of the dates agents read and of the nightly backup.
-      MIZAREL_TIMEZONE: UTC
-      # Days a personal key for agents works after it is created (0: it never expires).
-      MIZAREL_KEY_DAYS: "365"
-      # Optional: «#1234» in an entry becomes a link to the ticket ({id} is the number).
-      MIZAREL_TICKET_URL: ""
-      # Optional: nightly backup to an S3-compatible storage.
-      STORAGE_KEY: ""
-      STORAGE_SECRET: ""
-      STORAGE_BUCKET: ""
-      STORAGE_REGION: us-east-1
-      STORAGE_ENDPOINT: ""
-      # Encrypts the backup zip with AES-256 (the same value in mizarel and scheduler).
-      MIZAREL_BACKUP_PASSWORD: ""
+      <<: *settings
     volumes:
       - mizarel-data:/data
+    # Healthy once the application key and the database are ready and the pages answer.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
     restart: unless-stopped
 
   # Runs the nightly backup (and any other scheduled task).
@@ -40,18 +51,18 @@ services:
     image: mizarel:local
     command: ["php", "artisan", "schedule:work"]
     environment:
+      <<: *settings
       MIZAREL_SKIP_MIGRATIONS: "1"
-      STORAGE_KEY: ""
-      STORAGE_SECRET: ""
-      STORAGE_BUCKET: ""
-      STORAGE_REGION: us-east-1
-      STORAGE_ENDPOINT: ""
-      # Encrypts the backup zip with AES-256 (the same value in mizarel and scheduler).
-      MIZAREL_BACKUP_PASSWORD: ""
     volumes:
       - mizarel-data:/data
+    # Waits for the first start of the web container, which makes the application key and the
+    # database. «docker compose up -d» therefore returns when Mizarel is ready to use.
     depends_on:
-      - mizarel
+      mizarel:
+        condition: service_healthy
+    # No web server here: the check of the base image would always fail.
+    healthcheck:
+      disable: true
     restart: unless-stopped
 
 volumes:

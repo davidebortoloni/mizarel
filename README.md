@@ -50,7 +50,7 @@ docker compose up -d
 docker compose exec mizarel php artisan mizarel:user you@example.com "Your Name" --role=admin
 ```
 
-Open http://localhost:8080 and sign in with the temporary password the last command prints. Everything Mizarel keeps (the SQLite database, the uploaded files, the application key) is in the `mizarel-data` volume. Settings are environment variables in `docker-compose.yml`; behind HTTPS set `APP_URL` to the public address and `SESSION_SECURE_COOKIE` to `"true"`, and put the address of your reverse proxy in `TRUSTED_PROXIES` (comma separated, or `*` when only the proxy can reach the container), so that rate limits see the real address of each person.
+The first start builds the image; `docker compose up -d` returns when Mizarel is ready. Open http://localhost:8080 and sign in with the temporary password the last command prints. Everything Mizarel keeps (the SQLite database, the uploaded files, the application key) is in the `mizarel-data` volume. Settings are environment variables at the top of `docker-compose.yml`, shared by both containers; behind HTTPS set `APP_URL` to the public address and `SESSION_SECURE_COOKIE` to `"true"`, and put the address of your reverse proxy in `TRUSTED_PROXIES` (comma separated, or `*` when only the proxy can reach the container), so that rate limits see the real address of each person.
 
 To update: `git pull && docker compose up -d --build`.
 

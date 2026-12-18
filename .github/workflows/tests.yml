@@ -54,19 +54,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The same docker-compose.yml people use: the web container and the scheduler.
-      - name: Build the image
-        run: docker compose build
-
-      - name: Start it and check it answers
+      # The commands of the README, pasted one after the other: no separate build, no waiting.
+      - name: Install it like the README says
         run: |
           docker compose up -d
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/up >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -fsS -o /dev/null -w "login %{http_code}\n" http://localhost:8080/login
           docker compose exec -T mizarel php artisan mizarel:user admin@example.com "First Admin" --role=admin > /dev/null
+          curl -fsS -o /dev/null -w "login %{http_code}\n" http://localhost:8080/login
+
+      - name: The scheduler shares the key and the settings
+        run: |
+          for service in mizarel scheduler; do
+            docker compose exec -T "$service" php -r '$c = require "/app/bootstrap/cache/config.php"; echo hash("sha256", $c["app"]["key"]), " ", $c["mizarel"]["timezone"], PHP_EOL;' > "/tmp/$service.txt"
+            test -s "/tmp/$service.txt"
+          done
+          diff /tmp/mizarel.txt /tmp/scheduler.txt
+          # The key in use is the one kept in the volume.
+          test "$(cut -d' ' -f1 /tmp/mizarel.txt)" = "$(docker compose exec -T mizarel sha256sum /data/app-key | cut -d' ' -f1)"
+          docker compose exec -T scheduler php artisan schedule:list
 
       - name: Nothing runs as root
         run: |
@@ -88,10 +92,6 @@ jobs:
           key_before=$(docker compose exec -T mizarel sha256sum /data/app-key)
           docker compose down
           docker compose up -d
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/up >/dev/null; then break; fi
-            sleep 2
-          done
           curl -fsS -o /dev/null http://localhost:8080/login
           key_after=$(docker compose exec -T mizarel sha256sum /data/app-key)
           test "$key_before" = "$key_after"
